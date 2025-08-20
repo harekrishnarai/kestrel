@@ -1,0 +1,152 @@
+name: "fips_140_3"
+version: "2019"
+description: "Federal Information Processing Standard 140-3 - Security Requirements for Cryptographic Modules"
+url: "https://csrc.nist.gov/publications/detail/fips/140/3/final"
+last_updated: "2024-01-15T00:00:00Z"
+
+algorithms:
+  # Hash Functions
+  - name: "MD5"
+    type: "hash"
+    status: "forbidden"
+    severity: "high"
+    description: "MD5 is cryptographically broken and should not be used"
+    remediation: "Replace with SHA-256 or SHA-3"
+    references:
+      - "NIST SP 800-131A Rev. 2"
+      - "RFC 6151"
+
+  - name: "SHA1"
+    type: "hash"
+    status: "deprecated"
+    severity: "high"
+    description: "SHA-1 is deprecated for digital signatures and certificates"
+    remediation: "Replace with SHA-256, SHA-384, or SHA-512"
+    references:
+      - "NIST SP 800-131A Rev. 2"
+      - "RFC 6194"
+
+  - name: "SHA-224"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-224 is approved but SHA-256 is preferred"
+
+  - name: "SHA-256"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-256 is approved for all uses"
+
+  - name: "SHA-384"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-384 is approved for all uses"
+
+  - name: "SHA-512"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-512 is approved for all uses"
+
+  - name: "SHA3-224"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA3-224 is approved for all uses"
+
+  - name: "SHA3-256"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA3-256 is approved for all uses"
+
+  - name: "SHA3-384"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA3-384 is approved for all uses"
+
+  - name: "SHA3-512"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA3-512 is approved for all uses"
+
+  # Symmetric Ciphers
+  - name: "DES"
+    type: "cipher"
+    status: "forbidden"
+    severity: "critical"
+    description: "DES has insufficient key length and is vulnerable to brute force attacks"
+    remediation: "Replace with AES-128 or higher"
+    references:
+      - "NIST SP 800-131A Rev. 2"
+
+  - name: "3DES"
+    type: "cipher"
+    status: "deprecated"
+    severity: "high"
+    description: "3DES is deprecated and should be phased out"
+    remediation: "Replace with AES-128 or higher"
+    references:
+      - "NIST SP 800-131A Rev. 2"
+
+  - name: "RC4"
+    type: "cipher"
+    status: "forbidden"
+    severity: "critical"
+    description: "RC4 has known vulnerabilities and must not be used"
+    remediation: "Replace with AES in appropriate mode"
+    references:
+      - "RFC 7465"
+
+  - name: "AES"
+    type: "cipher"
+    status: "allowed"
+    severity: "info"
+    description: "AES is approved with key sizes 128, 192, and 256 bits"
+    key_sizes: [128, 192, 256]
+    min_key_size: 128
+    modes: ["CBC", "CFB", "OFB", "CTR", "GCM", "CCM", "XTS"]
+
+  # Digital Signatures
+  - name: "RSA"
+    type: "signature"
+    status: "allowed"
+    severity: "info"
+    description: "RSA is approved with minimum key size of 2048 bits"
+    min_key_size: 2048
+    references:
+      - "NIST SP 800-131A Rev. 2"
+
+  - name: "DSA"
+    type: "signature"
+    status: "deprecated"
+    severity: "medium"
+    description: "DSA with key sizes less than 2048 bits is deprecated"
+    min_key_size: 2048
+    remediation: "Use RSA with minimum 2048-bit keys or ECDSA with approved curves"
+
+  - name: "ECDSA"
+    type: "signature"
+    status: "allowed"
+    severity: "info"
+    description: "ECDSA is approved with NIST-approved curves"
+    references:
+      - "NIST SP 800-186"
+
+  # Key Agreement
+  - name: "DH"
+    type: "key_agreement"
+    status: "allowed"
+    severity: "info"
+    description: "Diffie-Hellman is approved with minimum 2048-bit modulus"
+    min_key_size: 2048
+
+  - name: "ECDH"
+    type: "key_agreement"
+    status: "allowed"
+    severity: "info"
+    description: "ECDH is approved with NIST-approved curves"

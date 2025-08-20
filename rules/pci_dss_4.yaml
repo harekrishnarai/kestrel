@@ -1,0 +1,149 @@
+name: "pci_dss_4"
+version: "4.0"
+description: "Payment Card Industry Data Security Standard version 4.0"
+url: "https://www.pcisecuritystandards.org/standards/pci-dss/"
+last_updated: "2024-01-15T00:00:00Z"
+
+algorithms:
+  # Hash Functions
+  - name: "MD5"
+    type: "hash"
+    status: "forbidden"
+    severity: "critical"
+    description: "MD5 is not acceptable for payment card data protection"
+    remediation: "Use SHA-256 or stronger hash functions"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "SHA1"
+    type: "hash"
+    status: "forbidden"
+    severity: "critical"
+    description: "SHA-1 is not acceptable for new implementations"
+    remediation: "Use SHA-256 or stronger hash functions"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "SHA-256"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-256 meets PCI DSS requirements"
+
+  - name: "SHA-384"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-384 meets PCI DSS requirements"
+
+  - name: "SHA-512"
+    type: "hash"
+    status: "allowed"
+    severity: "info"
+    description: "SHA-512 meets PCI DSS requirements"
+
+  # Symmetric Encryption
+  - name: "DES"
+    type: "cipher"
+    status: "forbidden"
+    severity: "critical"
+    description: "DES is not acceptable for protecting cardholder data"
+    remediation: "Use AES with minimum 128-bit keys"
+    references:
+      - "PCI DSS 4.0 Requirement 3.6.1"
+
+  - name: "3DES"
+    type: "cipher"
+    status: "forbidden"
+    severity: "critical"
+    description: "3DES is not acceptable for new implementations after 2023"
+    remediation: "Use AES with minimum 128-bit keys"
+    references:
+      - "PCI DSS 4.0 Requirement 3.6.1"
+
+  - name: "RC4"
+    type: "cipher"
+    status: "forbidden"
+    severity: "critical"
+    description: "RC4 is not acceptable for protecting cardholder data"
+    remediation: "Use AES with appropriate mode of operation"
+
+  - name: "AES"
+    type: "cipher"
+    status: "allowed"
+    severity: "info"
+    description: "AES is acceptable with minimum 128-bit keys"
+    min_key_size: 128
+    key_sizes: [128, 192, 256]
+    modes: ["CBC", "CTR", "GCM"]
+    references:
+      - "PCI DSS 4.0 Requirement 3.6.1"
+
+  # Public Key Cryptography
+  - name: "RSA"
+    type: "signature"
+    status: "allowed"
+    severity: "info"
+    description: "RSA is acceptable with minimum 2048-bit keys"
+    min_key_size: 2048
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "ECDSA"
+    type: "signature"
+    status: "allowed"
+    severity: "info"
+    description: "ECDSA is acceptable with approved curves"
+
+  # Key Management
+  - name: "PBKDF2"
+    type: "kdf"
+    status: "allowed"
+    severity: "info"
+    description: "PBKDF2 is acceptable for key derivation"
+    references:
+      - "PCI DSS 4.0 Requirement 3.6.1"
+
+  # Transport Layer Security
+  - name: "SSL"
+    type: "protocol"
+    status: "forbidden"
+    severity: "critical"
+    description: "SSL (all versions) is not acceptable"
+    remediation: "Use TLS 1.2 or higher"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "TLS-1.0"
+    type: "protocol"
+    status: "forbidden"
+    severity: "critical"
+    description: "TLS 1.0 is not acceptable"
+    remediation: "Use TLS 1.2 or higher"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "TLS-1.1"
+    type: "protocol"
+    status: "forbidden"
+    severity: "critical"
+    description: "TLS 1.1 is not acceptable"
+    remediation: "Use TLS 1.2 or higher"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "TLS-1.2"
+    type: "protocol"
+    status: "allowed"
+    severity: "info"
+    description: "TLS 1.2 is acceptable"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
+
+  - name: "TLS-1.3"
+    type: "protocol"
+    status: "allowed"
+    severity: "info"
+    description: "TLS 1.3 is acceptable and preferred"
+    references:
+      - "PCI DSS 4.0 Requirement 4.2.1"
