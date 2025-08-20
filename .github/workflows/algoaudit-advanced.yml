@@ -60,7 +60,7 @@ jobs:
     - name: Test AlgoAudit
       run: |
         ./algoaudit --help
-        ./algoaudit scan --path examples/ --json > test-output.json
+        ./algoaudit scan --path examples/ --frameworks fips_140_3 --json > test-output.json
         
     - name: Upload AlgoAudit Binary
       uses: actions/upload-artifact@v4
@@ -181,7 +181,7 @@ jobs:
         
     - name: Upload SARIF to GitHub Security
       if: github.event_name == 'push' || github.event_name == 'pull_request'
-      uses: github/codeql-action/upload-sarif@v2
+      uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: reports/final/algoaudit-full.sarif
         category: algoaudit-compliance
@@ -244,14 +244,14 @@ jobs:
       
     - name: Upload Pages Artifact
       if: github.ref == 'refs/heads/main'
-      uses: actions/upload-pages-artifact@v2
+      uses: actions/upload-pages-artifact@v3
       with:
         path: reports/final/
         
     - name: Deploy to GitHub Pages
       if: github.ref == 'refs/heads/main'
       id: deployment
-      uses: actions/deploy-pages@v2
+      uses: actions/deploy-pages@v4
       
     - name: Upload Final Reports
       uses: actions/upload-artifact@v4

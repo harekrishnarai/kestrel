@@ -61,15 +61,9 @@ jobs:
         
     - name: Download AlgoAudit
       run: |
-        # Download the latest release or build from source
-        if [ -f "go.mod" ] && grep -q "crypto-algo-auditor" go.mod; then
-          echo "Building AlgoAudit from source..."
-          go build -o algoaudit ./cmd/algoaudit
-        else
-          echo "Downloading AlgoAudit release..."
-          curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-          chmod +x algoaudit
-        fi
+        # Always build from source when in repository
+        echo "Building AlgoAudit from source..."
+        go build -o algoaudit ./cmd/algoaudit
         
     - name: Run AlgoAudit Scan
       id: scan
@@ -83,20 +77,20 @@ jobs:
         mkdir -p reports
         
         if [ "$OUTPUT_FORMAT" = "sarif" ]; then
-          ./algoaudit scan --path "$SCAN_PATH" --sarif --output reports/algoaudit.sarif
+          ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --sarif --output reports/algoaudit.sarif
           echo "sarif_file=reports/algoaudit.sarif" >> $GITHUB_OUTPUT
         elif [ "$OUTPUT_FORMAT" = "json" ]; then
-          ./algoaudit scan --path "$SCAN_PATH" --json --output reports/algoaudit.json
+          ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --json --output reports/algoaudit.json
         elif [ "$OUTPUT_FORMAT" = "html" ]; then
-          ./algoaudit scan --path "$SCAN_PATH" --html --output reports/algoaudit.html --html-charts
+          ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --html --output reports/algoaudit.html --html-charts
         fi
         
         # Always generate table output for job summary
-        ./algoaudit scan --path "$SCAN_PATH" > reports/summary.txt
+        ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 > reports/summary.txt
         
     - name: Upload SARIF to GitHub Security
       if: steps.scan.outputs.sarif_file && (github.event_name == 'push' || github.event_name == 'pull_request')
-      uses: github/codeql-action/upload-sarif@v2
+      uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.scan.outputs.sarif_file }}
         category: algoaudit
@@ -110,7 +104,7 @@ jobs:
         
     - name: Comment PR with Results
       if: github.event_name == 'pull_request'
-      uses: actions/github-script@v6
+      uses: actions/github-script@v7
       with:
         script: |
           const fs = require('fs');
