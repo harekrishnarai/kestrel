@@ -1,0 +1,354 @@
+name: AlgoAudit Advanced Security Pipeline
+
+on:
+  push:
+    branches: [ main, develop, release/* ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+    inputs:
+      frameworks:
+        description: 'Compliance frameworks to check'
+        required: false
+        default: 'fips_140_3,pci_dss_4'
+      fail_on_high:
+        description: 'Fail pipeline on high severity findings'
+        required: false
+        default: 'true'
+        type: boolean
+      generate_badge:
+        description: 'Generate compliance badge'
+        required: false  
+        default: 'true'
+        type: boolean
+
+env:
+  ALGOAUDIT_VERSION: "latest"
+  FRAMEWORKS: ${{ github.event.inputs.frameworks || 'fips_140_3,pci_dss_4' }}
+
+jobs:
+  # Job 1: Build and validate AlgoAudit
+  build-algoaudit:
+    name: Build AlgoAudit Scanner
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      
+    - name: Setup Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.21'
+        
+    - name: Get version
+      id: version
+      run: |
+        if [ -f "VERSION" ]; then
+          echo "version=$(cat VERSION)" >> $GITHUB_OUTPUT
+        else
+          echo "version=dev-$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+        fi
+        
+    - name: Build AlgoAudit
+      run: |
+        go mod download
+        go build -ldflags "-X main.version=${{ steps.version.outputs.version }}" -o algoaudit ./cmd/algoaudit
+        
+    - name: Test AlgoAudit
+      run: |
+        ./algoaudit --help
+        ./algoaudit scan --path examples/ --json > test-output.json
+        
+    - name: Upload AlgoAudit Binary
+      uses: actions/upload-artifact@v3
+      with:
+        name: algoaudit-binary
+        path: algoaudit
+        retention-days: 7
+
+  # Job 2: Multi-language security scan
+  security-scan:
+    name: Multi-Language Security Scan
+    runs-on: ubuntu-latest
+    needs: build-algoaudit
+    strategy:
+      matrix:
+        language: [go, python, javascript, java]
+        include:
+          - language: go
+            path: "**/*.go"
+            extensions: "go"
+          - language: python  
+            path: "**/*.py"
+            extensions: "py"
+          - language: javascript
+            path: "**/*.js,**/*.ts"
+            extensions: "js,ts"
+          - language: java
+            path: "**/*.java"
+            extensions: "java"
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      
+    - name: Setup Dependencies
+      run: |
+        python3 -m pip install semgrep
+        
+    - name: Download AlgoAudit
+      uses: actions/download-artifact@v3
+      with:
+        name: algoaudit-binary
+        
+    - name: Make executable
+      run: chmod +x algoaudit
+      
+    - name: Scan ${{ matrix.language }} files
+      run: |
+        mkdir -p reports/${{ matrix.language }}
+        
+        # Find files for this language
+        FILES=$(find . -name "*.go" -o -name "*.${{ matrix.extensions }}" | head -20)
+        
+        if [ -n "$FILES" ]; then
+          echo "Found ${{ matrix.language }} files to scan"
+          ./algoaudit scan --path . --frameworks $FRAMEWORKS --sarif --output reports/${{ matrix.language }}/results.sarif
+          ./algoaudit scan --path . --frameworks $FRAMEWORKS --json --output reports/${{ matrix.language }}/results.json
+          ./algoaudit scan --path . --frameworks $FRAMEWORKS > reports/${{ matrix.language }}/summary.txt
+        else
+          echo "No ${{ matrix.language }} files found"
+          echo "No files found for scanning" > reports/${{ matrix.language }}/summary.txt
+        fi
+        
+    - name: Upload Language Reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: scan-results-${{ matrix.language }}
+        path: reports/${{ matrix.language }}/
+        retention-days: 30
+
+  # Job 3: Compliance assessment and reporting
+  compliance-report:
+    name: Generate Compliance Reports
+    runs-on: ubuntu-latest
+    needs: [build-algoaudit, security-scan]
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      pages: write
+      id-token: write
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      
+    - name: Setup Dependencies
+      run: |
+        python3 -m pip install semgrep
+        
+    - name: Download AlgoAudit
+      uses: actions/download-artifact@v3
+      with:
+        name: algoaudit-binary
+        
+    - name: Make executable
+      run: chmod +x algoaudit
+      
+    - name: Download All Scan Results
+      uses: actions/download-artifact@v3
+      with:
+        pattern: scan-results-*
+        merge-multiple: true
+        path: all-results/
+        
+    - name: Generate Comprehensive Reports
+      run: |
+        mkdir -p reports/final
+        
+        # Generate full project scan
+        ./algoaudit scan --path . --frameworks $FRAMEWORKS --sarif --output reports/final/algoaudit-full.sarif
+        ./algoaudit scan --path . --frameworks $FRAMEWORKS --json --output reports/final/algoaudit-full.json
+        ./algoaudit scan --path . --frameworks $FRAMEWORKS --html --output reports/final/security-dashboard.html --html-charts --html-theme light
+        ./algoaudit scan --path . --frameworks $FRAMEWORKS > reports/final/executive-summary.txt
+        
+        # Generate dark theme HTML for different audiences
+        ./algoaudit scan --path . --frameworks $FRAMEWORKS --html --output reports/final/security-dashboard-dark.html --html-charts --html-theme dark
+        
+    - name: Upload SARIF to GitHub Security
+      if: github.event_name == 'push' || github.event_name == 'pull_request'
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: reports/final/algoaudit-full.sarif
+        category: algoaudit-compliance
+        
+    - name: Generate Compliance Badge
+      if: github.event.inputs.generate_badge == 'true' || github.event.inputs.generate_badge == ''
+      run: |
+        # Extract compliance score from JSON report
+        SCORE=$(python3 -c "
+        import json
+        try:
+            with open('reports/final/algoaudit-full.json', 'r') as f:
+                data = json.load(f)
+            violations = data.get('violations', [])
+            critical = len([v for v in violations if v.get('severity') == 'CRITICAL'])
+            high = len([v for v in violations if v.get('severity') == 'HIGH'])
+            
+            if critical > 0:
+                print('failing-critical')
+            elif high > 5:
+                print('failing-high')
+            elif high > 0:
+                print('passing-issues')
+            else:
+                print('passing-clean')
+        except:
+            print('unknown')
+        ")
+        
+        # Generate badge URL
+        case $SCORE in
+          "passing-clean")
+            BADGE_COLOR="brightgreen"
+            BADGE_TEXT="passing%20(clean)"
+            ;;
+          "passing-issues")
+            BADGE_COLOR="yellow" 
+            BADGE_TEXT="passing%20(issues)"
+            ;;
+          "failing-high")
+            BADGE_COLOR="orange"
+            BADGE_TEXT="failing%20(high)"
+            ;;
+          "failing-critical")
+            BADGE_COLOR="red"
+            BADGE_TEXT="failing%20(critical)"
+            ;;
+          *)
+            BADGE_COLOR="lightgrey"
+            BADGE_TEXT="unknown"
+            ;;
+        esac
+        
+        echo "COMPLIANCE_BADGE=https://img.shields.io/badge/crypto--compliance-$BADGE_TEXT-$BADGE_COLOR" >> $GITHUB_ENV
+        echo "Compliance badge: $BADGE_TEXT ($BADGE_COLOR)"
+        
+    - name: Setup Pages
+      if: github.ref == 'refs/heads/main'
+      uses: actions/configure-pages@v3
+      
+    - name: Upload Pages Artifact
+      if: github.ref == 'refs/heads/main'
+      uses: actions/upload-pages-artifact@v2
+      with:
+        path: reports/final/
+        
+    - name: Deploy to GitHub Pages
+      if: github.ref == 'refs/heads/main'
+      id: deployment
+      uses: actions/deploy-pages@v2
+      
+    - name: Upload Final Reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: algoaudit-compliance-reports
+        path: reports/final/
+        retention-days: 90
+        
+    - name: Create Release Assets
+      if: startsWith(github.ref, 'refs/tags/')
+      run: |
+        cd reports/final
+        tar -czf ../../algoaudit-reports-${{ github.ref_name }}.tar.gz *
+        
+    - name: Job Summary
+      run: |
+        echo "## 🔐 AlgoAudit Compliance Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "![Compliance Badge](${{ env.COMPLIANCE_BADGE }})" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        if [ -f "reports/final/executive-summary.txt" ]; then
+          echo "### Executive Summary" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          head -20 reports/final/executive-summary.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### 📊 Available Reports" >> $GITHUB_STEP_SUMMARY
+        echo "- 🌐 **[Security Dashboard (Light)](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})**" >> $GITHUB_STEP_SUMMARY
+        echo "- 🌙 **[Security Dashboard (Dark)](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})**" >> $GITHUB_STEP_SUMMARY
+        echo "- 📄 **SARIF Report**: Uploaded to GitHub Security tab" >> $GITHUB_STEP_SUMMARY
+        echo "- 📋 **JSON Report**: Available in artifacts" >> $GITHUB_STEP_SUMMARY
+        
+        if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          echo "- 🚀 **[Live Dashboard](${{ steps.deployment.outputs.page_url }}security-dashboard.html)**" >> $GITHUB_STEP_SUMMARY
+        fi
+
+  # Job 4: Policy enforcement
+  policy-enforcement:
+    name: Security Policy Enforcement
+    runs-on: ubuntu-latest
+    needs: compliance-report
+    if: always()
+    
+    steps:
+    - name: Download Compliance Reports
+      uses: actions/download-artifact@v3
+      with:
+        name: algoaudit-compliance-reports
+        path: reports/
+        
+    - name: Enforce Security Policies
+      run: |
+        echo "Checking compliance policies..."
+        
+        if [ -f "reports/algoaudit-full.json" ]; then
+          # Check for critical violations
+          CRITICAL=$(python3 -c "
+          import json
+          with open('reports/algoaudit-full.json', 'r') as f:
+              data = json.load(f)
+          violations = data.get('violations', [])
+          critical_count = len([v for v in violations if v.get('severity') == 'CRITICAL'])
+          print(critical_count)
+          ")
+          
+          # Check for high violations
+          HIGH=$(python3 -c "
+          import json
+          with open('reports/algoaudit-full.json', 'r') as f:
+              data = json.load(f)
+          violations = data.get('violations', [])
+          high_count = len([v for v in violations if v.get('severity') == 'HIGH'])
+          print(high_count)
+          ")
+          
+          echo "Critical violations: $CRITICAL"
+          echo "High violations: $HIGH"
+          
+          # Fail on critical violations
+          if [ "$CRITICAL" -gt "0" ]; then
+            echo "❌ CRITICAL security violations detected!"
+            echo "Pipeline will fail due to critical cryptographic compliance violations."
+            exit 1
+          fi
+          
+          # Optionally fail on high violations
+          if [ "${{ github.event.inputs.fail_on_high }}" = "true" ] && [ "$HIGH" -gt "0" ]; then
+            echo "❌ HIGH security violations detected!"
+            echo "Pipeline configured to fail on high severity violations."
+            exit 1
+          fi
+          
+          echo "✅ Security policy compliance check passed"
+        else
+          echo "⚠️ No compliance report found - cannot enforce policies"
+          exit 1
+        fi

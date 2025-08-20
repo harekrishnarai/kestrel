@@ -20,14 +20,17 @@ and report compliance violations against selected frameworks.`,
 }
 
 type scanConfig struct {
-	Path        string
-	Frameworks  []string
-	OutputJSON  bool
-	OutputSARIF bool
-	OutputHTML  bool
-	OutputFile  string
-	Verbose     bool
-	Debug       bool
+	Path         string
+	Frameworks   []string
+	OutputJSON   bool
+	OutputSARIF  bool
+	OutputHTML   bool
+	OutputFile   string
+	Verbose      bool
+	Debug        bool
+	HTMLCharts   bool
+	HTMLTheme    string
+	HTMLMetadata bool
 }
 
 func init() {
@@ -37,6 +40,11 @@ func init() {
 	scanCmd.Flags().Bool("sarif", false, "Output results in SARIF format")
 	scanCmd.Flags().Bool("html", false, "Output results in HTML format")
 	scanCmd.Flags().StringP("output", "o", "", "Output file (stdout if not specified)")
+	
+	// HTML-specific options
+	scanCmd.Flags().Bool("html-charts", true, "Include charts in HTML report")
+	scanCmd.Flags().String("html-theme", "light", "HTML report theme (light, dark)")
+	scanCmd.Flags().Bool("html-metadata", true, "Include metadata in HTML report")
 }
 
 func runScan(cmd *cobra.Command, args []string) error {
@@ -87,15 +95,23 @@ func parseScanConfig(cmd *cobra.Command) (*scanConfig, error) {
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	debug, _ := cmd.Flags().GetBool("debug")
 	
+	// HTML-specific options
+	htmlCharts, _ := cmd.Flags().GetBool("html-charts")
+	htmlTheme, _ := cmd.Flags().GetString("html-theme")
+	htmlMetadata, _ := cmd.Flags().GetBool("html-metadata")
+	
 	return &scanConfig{
-		Path:        path,
-		Frameworks:  frameworks,
-		OutputJSON:  outputJSON,
-		OutputSARIF: outputSARIF,
-		OutputHTML:  outputHTML,
-		OutputFile:  outputFile,
-		Verbose:     verbose,
-		Debug:       debug,
+		Path:         path,
+		Frameworks:   frameworks,
+		OutputJSON:   outputJSON,
+		OutputSARIF:  outputSARIF,
+		OutputHTML:   outputHTML,
+		OutputFile:   outputFile,
+		Verbose:      verbose,
+		Debug:        debug,
+		HTMLCharts:   htmlCharts,
+		HTMLTheme:    htmlTheme,
+		HTMLMetadata: htmlMetadata,
 	}, nil
 }
 
@@ -140,38 +156,29 @@ func validateScanConfig(config *scanConfig) error {
 }
 
 func generateReport(config *scanConfig, results *audit.Result) error {
-	var output *os.File
-	var err error
-	
-	// Determine output destination
-	if config.OutputFile != "" {
-		// Validate output file path
-		cleanPath := filepath.Clean(config.OutputFile)
-		if strings.Contains(cleanPath, "..") {
-			return fmt.Errorf("path traversal detected in output file: %s", config.OutputFile)
-		}
-		
-		output, err = os.Create(cleanPath)
-		if err != nil {
-			return fmt.Errorf("failed to create output file: %w", err)
-		}
-		defer output.Close()
-	} else {
-		output = os.Stdout
-	}
-	
 	// Create report generator
-	generator := report.NewGenerator(output)
+	generator := report.NewGenerator(os.Stdout)
 	
-	// Generate report in requested format
+	// Determine format
+	format := "table"
 	if config.OutputJSON {
-		return generator.GenerateJSON(results)
+		format = "json"
 	} else if config.OutputSARIF {
-		return generator.GenerateSARIF(results)
+		format = "sarif"
 	} else if config.OutputHTML {
-		return generator.GenerateHTML(results)
-	} else {
-		// Default to table format
-		return generator.GenerateTable(results)
+		format = "html"
 	}
+	
+	// Configure HTML options
+	htmlConfig := report.HTMLConfig{
+		Title:          "AlgoAudit Security Report",
+		IncludeCharts:  config.HTMLCharts,
+		IncludeDetails: true,
+		Theme:          config.HTMLTheme,
+		ShowMetadata:   config.HTMLMetadata,
+		GroupByFile:    false,
+	}
+	
+	// Generate report using new API
+	return generator.GenerateReport(results, format, config.OutputFile, true, htmlConfig)
 }

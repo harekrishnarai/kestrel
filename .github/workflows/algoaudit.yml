@@ -1,0 +1,174 @@
+name: AlgoAudit Security Scan
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Run daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      scan_path:
+        description: 'Path to scan (optional)'
+        required: false
+        default: '.'
+      output_format:
+        description: 'Report format'
+        required: false
+        default: 'sarif'
+        type: choice
+        options:
+          - sarif
+          - json
+          - html
+
+jobs:
+  crypto-audit:
+    name: Cryptographic Algorithm Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.21'
+        
+    - name: Cache Go modules
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+        restore-keys: |
+          ${{ runner.os }}-go-
+
+    - name: Install Semgrep
+      run: |
+        python3 -m pip install --upgrade pip
+        python3 -m pip install semgrep
+        
+    - name: Download AlgoAudit
+      run: |
+        # Download the latest release or build from source
+        if [ -f "go.mod" ] && grep -q "crypto-algo-auditor" go.mod; then
+          echo "Building AlgoAudit from source..."
+          go build -o algoaudit ./cmd/algoaudit
+        else
+          echo "Downloading AlgoAudit release..."
+          curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
+          chmod +x algoaudit
+        fi
+        
+    - name: Run AlgoAudit Scan
+      id: scan
+      run: |
+        SCAN_PATH="${{ github.event.inputs.scan_path || '.' }}"
+        OUTPUT_FORMAT="${{ github.event.inputs.output_format || 'sarif' }}"
+        
+        echo "Scanning path: $SCAN_PATH"
+        echo "Output format: $OUTPUT_FORMAT"
+        
+        mkdir -p reports
+        
+        if [ "$OUTPUT_FORMAT" = "sarif" ]; then
+          ./algoaudit scan --path "$SCAN_PATH" --sarif --output reports/algoaudit.sarif
+          echo "sarif_file=reports/algoaudit.sarif" >> $GITHUB_OUTPUT
+        elif [ "$OUTPUT_FORMAT" = "json" ]; then
+          ./algoaudit scan --path "$SCAN_PATH" --json --output reports/algoaudit.json
+        elif [ "$OUTPUT_FORMAT" = "html" ]; then
+          ./algoaudit scan --path "$SCAN_PATH" --html --output reports/algoaudit.html --html-charts
+        fi
+        
+        # Always generate table output for job summary
+        ./algoaudit scan --path "$SCAN_PATH" > reports/summary.txt
+        
+    - name: Upload SARIF to GitHub Security
+      if: steps.scan.outputs.sarif_file && (github.event_name == 'push' || github.event_name == 'pull_request')
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif_file }}
+        category: algoaudit
+        
+    - name: Upload Reports as Artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: algoaudit-reports-${{ github.run_number }}
+        path: reports/
+        retention-days: 30
+        
+    - name: Comment PR with Results
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          const path = 'reports/summary.txt';
+          
+          if (fs.existsSync(path)) {
+            const report = fs.readFileSync(path, 'utf8');
+            const body = `## 🔐 AlgoAudit Security Scan Results
+            
+            <details>
+            <summary>Cryptographic Algorithm Compliance Report</summary>
+            
+            \`\`\`
+            ${report}
+            \`\`\`
+            
+            </details>
+            
+            📊 **Full reports available in workflow artifacts**
+            ⚠️ **Critical and High severity findings should be addressed before merging**
+            `;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+          }
+          
+    - name: Create Job Summary
+      if: always()
+      run: |
+        echo "## 🔐 AlgoAudit Security Scan Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Scan Configuration" >> $GITHUB_STEP_SUMMARY
+        echo "- **Path**: \`${{ github.event.inputs.scan_path || '.' }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Format**: \`${{ github.event.inputs.output_format || 'sarif' }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "- **Triggered by**: \`${{ github.event_name }}\`" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+        if [ -f "reports/summary.txt" ]; then
+          echo "### Scan Results" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat reports/summary.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+        fi
+        
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "📁 **Artifacts**: Detailed reports available in workflow artifacts" >> $GITHUB_STEP_SUMMARY
+        echo "🔍 **Security Tab**: SARIF results uploaded to GitHub Advanced Security" >> $GITHUB_STEP_SUMMARY
+
+    - name: Fail on Critical Findings
+      run: |
+        if [ -f "reports/summary.txt" ]; then
+          if grep -q "Critical.*[1-9]" reports/summary.txt; then
+            echo "❌ Critical security findings detected!"
+            echo "Review the security report and address critical vulnerabilities before proceeding."
+            exit 1
+          fi
+        fi

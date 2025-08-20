@@ -1,0 +1,718 @@
+{
+  "findings": [
+    {
+      "algorithm": "MD5",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.go",
+      "line": 4,
+      "column": 2,
+      "code_snippet": "import \"crypto/md5\"",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936602819Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "SHA1",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.go",
+      "line": 5,
+      "column": 2,
+      "code_snippet": "import \"crypto/sha1\"",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936603831Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "AES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 6,
+      "column": 2,
+      "code_snippet": "import \"crypto/aes\"",
+      "scanner": "go-ast",
+      "confidence": 0.9,
+      "timestamp": "2025-08-20T04:16:11.936604552Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 7,
+      "column": 2,
+      "code_snippet": "import \"crypto/des\"",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936605063Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "RC4",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 8,
+      "column": 2,
+      "code_snippet": "import \"crypto/rc4\"",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936605774Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "MD5",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.go",
+      "line": 36,
+      "column": 7,
+      "code_snippet": "md5.New()",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936609151Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "SHA1",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.go",
+      "line": 42,
+      "column": 7,
+      "code_snippet": "sha1.New()",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936611615Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 49,
+      "column": 16,
+      "code_snippet": "des.NewCipher()",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936613899Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "RC4",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 58,
+      "column": 17,
+      "code_snippet": "rc4.NewCipher()",
+      "scanner": "go-ast",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:11.936615883Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "AES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 71,
+      "column": 16,
+      "code_snippet": "aes.NewCipher()",
+      "scanner": "go-ast",
+      "confidence": 0.9,
+      "timestamp": "2025-08-20T04:16:11.936618688Z",
+      "metadata": null
+    },
+    {
+      "algorithm": "MD5",
+      "algorithm_type": "hash",
+      "file_path": "examples/CryptoExample.java",
+      "line": 36,
+      "column": 55,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893820921Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected MD5 hash algorithm which is considered insecure. MD5 is not collision resistant and is therefore not suitable as a cryptographic signature. Use HMAC instead.",
+        "rule_id": "java.lang.security.audit.crypto.use-of-md5.use-of-md5",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "SHA1",
+      "algorithm_type": "hash",
+      "file_path": "examples/CryptoExample.java",
+      "line": 41,
+      "column": 9,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.89382555Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Instead, use PBKDF2 for password hashing or SHA256 or SHA512 for other hash function applications.",
+        "rule_id": "java.lang.security.audit.crypto.use-of-sha1.use-of-sha1",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "3DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 57,
+      "column": 38,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893828695Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Triple DES (3DES or DESede) is considered deprecated. AES is the recommended cipher. Upgrade to use AES.",
+        "rule_id": "java.lang.security.audit.crypto.desede-is-deprecated.desede-is-deprecated",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 57,
+      "column": 63,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893830739Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "DES is considered deprecated. AES is the recommended cipher. Upgrade to use AES. See https://www.nist.gov/news-events/news/2005/06/nist-withdraws-outdated-data-encryption-standard for more information.",
+        "rule_id": "java.lang.security.audit.crypto.des-is-deprecated.des-is-deprecated",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "AES-ECB",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 60,
+      "column": 13,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.89384206Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Cipher in ECB mode is detected. ECB mode produces the same output for the same input each time which allows an attacker to intercept and replay the data. Further, ECB mode does not provide any integrity checking. See https://find-sec-bugs.github.io/bugs.htm#CIPHER_INTEGRITY.",
+        "rule_id": "java.lang.security.audit.crypto.ecb-cipher.ecb-cipher",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 60,
+      "column": 51,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893848021Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "DES is considered deprecated. AES is the recommended cipher. Upgrade to use AES. See https://www.nist.gov/news-events/news/2005/06/nist-withdraws-outdated-data-encryption-standard for more information.",
+        "rule_id": "java.lang.security.audit.crypto.des-is-deprecated.des-is-deprecated",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "3DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 70,
+      "column": 44,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893853251Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Triple DES (3DES or DESede) is considered deprecated. AES is the recommended cipher. Upgrade to use AES.",
+        "rule_id": "java.lang.security.audit.crypto.desede-is-deprecated.desede-is-deprecated",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "AES-ECB",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 73,
+      "column": 13,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893858601Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Cipher in ECB mode is detected. ECB mode produces the same output for the same input each time which allows an attacker to intercept and replay the data. Further, ECB mode does not provide any integrity checking. See https://find-sec-bugs.github.io/bugs.htm#CIPHER_INTEGRITY.",
+        "rule_id": "java.lang.security.audit.crypto.ecb-cipher.ecb-cipher",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 73,
+      "column": 38,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893860064Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Triple DES (3DES or DESede) is considered deprecated. AES is the recommended cipher. Upgrade to use AES.",
+        "rule_id": "java.lang.security.audit.crypto.desede-is-deprecated.desede-is-deprecated",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "AES-ECB",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 86,
+      "column": 9,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.89386872Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Cipher in ECB mode is detected. ECB mode produces the same output for the same input each time which allows an attacker to intercept and replay the data. Further, ECB mode does not provide any integrity checking. See https://find-sec-bugs.github.io/bugs.htm#CIPHER_INTEGRITY.",
+        "rule_id": "java.lang.security.audit.crypto.ecb-cipher.ecb-cipher",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "AES-ECB",
+      "algorithm_type": "cipher",
+      "file_path": "examples/CryptoExample.java",
+      "line": 86,
+      "column": 31,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893874571Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Use of AES with ECB mode detected. ECB doesn't provide message confidentiality and  is not semantically secure so should not be used. Instead, use a strong, secure cipher: Cipher.getInstance(\"AES/CBC/PKCS7PADDING\"). See https://owasp.org/www-community/Using_the_Java_Cryptographic_Extensions for more information.",
+        "rule_id": "java.lang.security.audit.crypto.use-of-aes-ecb.use-of-aes-ecb",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "MD5",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.go",
+      "line": 36,
+      "column": 7,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.89388503Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected MD5 hash algorithm which is considered insecure. MD5 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA256 or SHA3 instead.",
+        "rule_id": "go.lang.security.audit.crypto.use_of_weak_crypto.use-of-md5",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "SHA1",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.go",
+      "line": 42,
+      "column": 7,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893897303Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA256 or SHA3 instead.",
+        "rule_id": "go.lang.security.audit.crypto.use_of_weak_crypto.use-of-sha1",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 49,
+      "column": 16,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893901531Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected DES cipher algorithm which is insecure. The algorithm is considered weak and has been deprecated. Use AES instead.",
+        "rule_id": "go.lang.security.audit.crypto.use_of_weak_crypto.use-of-DES",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "RC4",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.go",
+      "line": 58,
+      "column": 17,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893908935Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected RC4 cipher algorithm which is insecure. The algorithm has many known vulnerabilities. Use AES instead.",
+        "rule_id": "go.lang.security.audit.crypto.use_of_weak_crypto.use-of-rc4",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "createCipher",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.js",
+      "line": 30,
+      "column": 27,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:21.893915938Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "The deprecated functions 'createCipher' and 'createDecipher' generate the same initialization vector every time. For counter modes such as CTR, GCM, or CCM this leads to break of both confidentiality and integrity, if the key is used more than once. Other modes are still affected in their strength, though they're not completely broken. Use 'createCipheriv' or 'createDecipheriv' instead.",
+        "rule_id": "javascript.node-crypto.security.create-de-cipher-no-iv.create-de-cipher-no-iv",
+        "severity": "ERROR"
+      }
+    },
+    {
+      "algorithm": "createCipher",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.js",
+      "line": 40,
+      "column": 27,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.95,
+      "timestamp": "2025-08-20T04:16:21.893921839Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "The deprecated functions 'createCipher' and 'createDecipher' generate the same initialization vector every time. For counter modes such as CTR, GCM, or CCM this leads to break of both confidentiality and integrity, if the key is used more than once. Other modes are still affected in their strength, though they're not completely broken. Use 'createCipheriv' or 'createDecipheriv' instead.",
+        "rule_id": "javascript.node-crypto.security.create-de-cipher-no-iv.create-de-cipher-no-iv",
+        "severity": "ERROR"
+      }
+    },
+    {
+      "algorithm": "HMAC",
+      "algorithm_type": "mac",
+      "file_path": "examples/crypto_example.js",
+      "line": 73,
+      "column": 21,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893926928Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected a hardcoded hmac key. Avoid hardcoding secrets and consider using an alternate option such as reading the secret from a config file or using an environment variable.",
+        "rule_id": "javascript.lang.security.audit.hardcoded-hmac-key.hardcoded-hmac-key",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "HMAC",
+      "algorithm_type": "mac",
+      "file_path": "examples/crypto_example.js",
+      "line": 77,
+      "column": 22,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893930475Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected a hardcoded hmac key. Avoid hardcoding secrets and consider using an alternate option such as reading the secret from a config file or using an environment variable.",
+        "rule_id": "javascript.lang.security.audit.hardcoded-hmac-key.hardcoded-hmac-key",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "HMAC",
+      "algorithm_type": "mac",
+      "file_path": "examples/crypto_example.js",
+      "line": 81,
+      "column": 24,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893941255Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected a hardcoded hmac key. Avoid hardcoding secrets and consider using an alternate option such as reading the secret from a config file or using an environment variable.",
+        "rule_id": "javascript.lang.security.audit.hardcoded-hmac-key.hardcoded-hmac-key",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "SHA1",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.py",
+      "line": 21,
+      "column": 17,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893946796Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA256 or SHA3 instead.",
+        "rule_id": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "Insecure Hash",
+      "algorithm_type": "hash",
+      "file_path": "examples/crypto_example.py",
+      "line": 25,
+      "column": 18,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893953558Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected MD5 hash algorithm which is considered insecure. MD5 is not collision resistant and is therefore not suitable as a cryptographic signature.  Use a modern hash algorithm from the SHA-2, SHA-3, or BLAKE2 family instead.",
+        "rule_id": "python.pycryptodome.security.insecure-hash-algorithm-md5.insecure-hash-algorithm-md5",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "algorithm": "DES",
+      "algorithm_type": "cipher",
+      "file_path": "examples/crypto_example.py",
+      "line": 39,
+      "column": 18,
+      "code_snippet": "requires login",
+      "scanner": "semgrep",
+      "confidence": 0.8,
+      "timestamp": "2025-08-20T04:16:21.893960251Z",
+      "metadata": {
+        "fingerprint": "requires login",
+        "message": "Detected DES cipher or Triple DES algorithm which is considered insecure. This algorithm is not cryptographically secure and can be reversed easily. Use a secure symmetric cipher from the cryptodome package instead. Use secure stream ciphers such as ChaCha20, XChaCha20 and Salsa20, or a block cipher such as AES with a block size of 128 bits. When using a block cipher, use a modern mode of operation that also provides authentication, such as GCM.",
+        "rule_id": "python.pycryptodome.security.insecure-cipher-algorithm-des.insecure-cipher-algorithm-des",
+        "severity": "WARNING"
+      }
+    }
+  ],
+  "generator": "AlgoAudit v1.0",
+  "summary": {
+    "files_scanned": 1,
+    "total_findings": 33,
+    "total_violations": 21,
+    "critical": 10,
+    "high": 11,
+    "medium": 0,
+    "low": 0,
+    "duration": "9.957644717s",
+    "timestamp": "2025-08-20T04:16:11.936404449Z"
+  },
+  "violations": [
+    {
+      "algorithm": "MD5",
+      "severity": "high",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 4,
+      "message": "Algorithm MD5 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "SHA1",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 5,
+      "message": "Algorithm SHA1 is deprecated and should not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 7,
+      "message": "Algorithm DES is forbidden and must not be used"
+    },
+    {
+      "algorithm": "RC4",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 8,
+      "message": "Algorithm RC4 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "MD5",
+      "severity": "high",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 36,
+      "message": "Algorithm MD5 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "SHA1",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 42,
+      "message": "Algorithm SHA1 is deprecated and should not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 49,
+      "message": "Algorithm DES is forbidden and must not be used"
+    },
+    {
+      "algorithm": "RC4",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 58,
+      "message": "Algorithm RC4 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "MD5",
+      "severity": "high",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 36,
+      "message": "Algorithm MD5 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "SHA1",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 41,
+      "message": "Algorithm SHA1 is deprecated and should not be used"
+    },
+    {
+      "algorithm": "3DES",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 57,
+      "message": "Algorithm 3DES is deprecated and should not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 57,
+      "message": "Algorithm DES is forbidden and must not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 60,
+      "message": "Algorithm DES is forbidden and must not be used"
+    },
+    {
+      "algorithm": "3DES",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 70,
+      "message": "Algorithm 3DES is deprecated and should not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/CryptoExample.java",
+      "line": 73,
+      "message": "Algorithm DES is forbidden and must not be used"
+    },
+    {
+      "algorithm": "MD5",
+      "severity": "high",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 36,
+      "message": "Algorithm MD5 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "SHA1",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 42,
+      "message": "Algorithm SHA1 is deprecated and should not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 49,
+      "message": "Algorithm DES is forbidden and must not be used"
+    },
+    {
+      "algorithm": "RC4",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.go",
+      "line": 58,
+      "message": "Algorithm RC4 is forbidden and must not be used"
+    },
+    {
+      "algorithm": "SHA1",
+      "severity": "high",
+      "status": "deprecated",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.py",
+      "line": 21,
+      "message": "Algorithm SHA1 is deprecated and should not be used"
+    },
+    {
+      "algorithm": "DES",
+      "severity": "critical",
+      "status": "forbidden",
+      "framework": "fips_140_3",
+      "file_path": "examples/crypto_example.py",
+      "line": 39,
+      "message": "Algorithm DES is forbidden and must not be used"
+    }
+  ]
+}

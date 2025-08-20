@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -20,6 +21,14 @@ type Generator struct {
 	output io.Writer
 }
 
+// Config contains configuration for report generation
+type Config struct {
+	Format         string // "table", "json", "sarif", "html"
+	OutputFile     string
+	IncludeDetails bool
+	HTMLConfig     HTMLConfig
+}
+
 // NewGenerator creates a new report generator
 func NewGenerator(output io.Writer) *Generator {
 	if output == nil {
@@ -29,6 +38,58 @@ func NewGenerator(output io.Writer) *Generator {
 	return &Generator{
 		output: output,
 	}
+}
+
+// GenerateReport generates a report in the specified format
+func (g *Generator) GenerateReport(result *audit.Result, format string, outputFile string, includeDetails bool, htmlConfig HTMLConfig) error {
+	// Convert to common format
+	summary := g.convertToReportSummary(result)
+	findings := g.convertToReportFindings(result)
+	violations := g.convertToComplianceViolations(result)
+
+	var content string
+	var err error
+
+	switch format {
+	case "json":
+		content, err = g.generateJSON(summary, findings, violations)
+	case "sarif":
+		content, err = g.generateSARIF(summary, findings, violations)
+	case "html":
+		htmlReporter := NewHTMLReporter(htmlConfig)
+		content, err = htmlReporter.GenerateHTML(summary, findings, violations)
+	default:
+		return g.GenerateTable(result)
+	}
+
+	if err != nil {
+		return fmt.Errorf("failed to generate %s report: %w", format, err)
+	}
+
+	// Write to file or stdout
+	if outputFile != "" {
+		// Ensure directory exists
+		dir := filepath.Dir(outputFile)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("failed to create output directory: %w", err)
+		}
+
+		file, err := os.Create(outputFile)
+		if err != nil {
+			return fmt.Errorf("failed to create output file: %w", err)
+		}
+		defer file.Close()
+
+		if _, err := file.WriteString(content); err != nil {
+			return fmt.Errorf("failed to write to output file: %w", err)
+		}
+
+		fmt.Fprintf(g.output, "Report saved to: %s\n", outputFile)
+	} else {
+		fmt.Fprint(g.output, content)
+	}
+
+	return nil
 }
 
 // GenerateTable generates a human-readable table report
@@ -76,288 +137,328 @@ func (g *Generator) GenerateTable(result *audit.Result) error {
 				"info":     4,
 			}
 			
-			sev1, ok1 := severityOrder[strings.ToLower(violations[i].Severity)]
-			sev2, ok2 := severityOrder[strings.ToLower(violations[j].Severity)]
-			
-			if !ok1 {
-				sev1 = 5
-			}
-			if !ok2 {
-				sev2 = 5
+			if violations[i].Severity != violations[j].Severity {
+				return severityOrder[strings.ToLower(violations[i].Severity)] < 
+					   severityOrder[strings.ToLower(violations[j].Severity)]
 			}
 			
-			if sev1 != sev2 {
-				return sev1 < sev2
-			}
-			
-			// Then by algorithm name
 			return violations[i].Algorithm < violations[j].Algorithm
 		})
 		
 		for _, violation := range violations {
-			// Truncate file path for display
-			filePath := violation.Finding.FilePath
-			if len(filePath) > 40 {
-				filePath = "..." + filePath[len(filePath)-37:]
-			}
-			
-			// Truncate message for display
+			filename := filepath.Base(violation.Finding.FilePath)
 			message := violation.Message
-			if len(message) > 60 {
-				message = message[:57] + "..."
+			if len(message) > 80 {
+				message = message[:77] + "..."
 			}
 			
 			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%d\t%s\n",
 				violation.Algorithm,
 				strings.ToUpper(violation.Severity),
 				strings.ToUpper(violation.Status),
-				filePath,
+				filename,
 				violation.Finding.Line,
-				message,
-			)
+				message)
 		}
 		fmt.Fprintf(w, "\n")
 	}
 	
 	// Recommendations
-	if result.Summary.TotalViolations > 0 {
-		fmt.Fprintf(w, "RECOMMENDATIONS\n")
-		fmt.Fprintf(w, "---------------\n")
-		
-		recommendations := g.generateRecommendations(result)
-		for _, rec := range recommendations {
-			fmt.Fprintf(w, "• %s\n", rec)
-		}
+	fmt.Fprintf(w, "RECOMMENDATIONS\n")
+	fmt.Fprintf(w, "---------------\n")
+	
+	// Generate recommendations based on violations
+	recommendations := g.generateRecommendations(result)
+	for _, rec := range recommendations {
+		fmt.Fprintf(w, "• %s\n", rec)
 	}
 	
 	return nil
 }
 
-// GenerateJSON generates a JSON report
-func (g *Generator) GenerateJSON(result *audit.Result) error {
-	encoder := json.NewEncoder(g.output)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(result)
-}
-
-// GenerateSARIF generates a SARIF format report for GitHub Advanced Security
-func (g *Generator) GenerateSARIF(result *audit.Result) error {
-	sarif := g.buildSARIFReport(result)
-	encoder := json.NewEncoder(g.output)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(sarif)
-}
-
-// GenerateHTML generates an HTML report
-func (g *Generator) GenerateHTML(result *audit.Result) error {
-	// TODO: Implement HTML report generation
-	fmt.Fprintf(g.output, "<html><body><h1>AlgoAudit Report</h1><p>HTML reports not yet implemented</p></body></html>")
-	return nil
-}
-
-// generateRecommendations creates actionable recommendations based on violations
+// generateRecommendations generates security recommendations based on findings
 func (g *Generator) generateRecommendations(result *audit.Result) []string {
 	var recommendations []string
 	
-	// Track common violation patterns
-	algorithmCounts := make(map[string]int)
-	severityCounts := make(map[string]int)
-	
+	// Count algorithm types
+	algorithmCount := make(map[string]int)
 	for _, compResult := range result.ComplianceResults {
 		for _, violation := range compResult.Violations {
-			algorithmCounts[violation.Algorithm]++
-			severityCounts[violation.Severity]++
+			algorithmCount[violation.Algorithm]++
 		}
 	}
 	
-	// Generate recommendations based on patterns
-	if algorithmCounts["MD5"] > 0 {
+	// Generate specific recommendations
+	if algorithmCount["MD5"] > 0 || algorithmCount["SHA1"] > 0 {
 		recommendations = append(recommendations, "Replace MD5 hash function with SHA-256 or SHA-3")
 	}
 	
-	if algorithmCounts["SHA1"] > 0 {
+	if algorithmCount["SHA1"] > 0 {
 		recommendations = append(recommendations, "Migrate from SHA-1 to SHA-256 or higher for digital signatures")
 	}
 	
-	if algorithmCounts["DES"] > 0 || algorithmCounts["3DES"] > 0 {
+	if algorithmCount["DES"] > 0 || algorithmCount["3DES"] > 0 {
 		recommendations = append(recommendations, "Replace DES/3DES encryption with AES-128 or higher")
 	}
 	
-	if algorithmCounts["RC4"] > 0 {
+	if algorithmCount["RC4"] > 0 {
 		recommendations = append(recommendations, "Replace RC4 stream cipher with AES in appropriate mode")
 	}
 	
-	if severityCounts["critical"] > 0 || severityCounts["high"] > 0 {
-		recommendations = append(recommendations, "Address critical and high severity violations immediately")
+	if algorithmCount["AES-ECB"] > 0 {
+		recommendations = append(recommendations, "Replace AES-ECB mode with AES-GCM or AES-CBC with proper IV")
 	}
 	
-	if len(recommendations) == 0 {
-		recommendations = append(recommendations, "No specific recommendations - review medium and low priority items")
+	// Add general recommendations
+	if result.Summary.CriticalViolations > 0 || result.Summary.HighViolations > 0 {
+		recommendations = append(recommendations, "Address critical and high severity violations immediately")
 	}
 	
 	return recommendations
 }
 
-// SARIF structures for GitHub integration
-type SARIFReport struct {
-	Schema  string       `json:"$schema"`
-	Version string       `json:"version"`
-	Runs    []SARIFRun   `json:"runs"`
+// convertToReportSummary converts audit result to report summary format
+func (g *Generator) convertToReportSummary(result *audit.Result) ReportSummary {
+	return ReportSummary{
+		FilesScanned:    result.Summary.FilesScanned,
+		TotalFindings:   result.Summary.TotalFindings,
+		TotalViolations: result.Summary.TotalViolations,
+		Critical:        result.Summary.CriticalViolations,
+		High:           result.Summary.HighViolations,
+		Medium:         result.Summary.MediumViolations,
+		Low:            result.Summary.LowViolations,
+		Duration:       result.Duration.String(),
+		Timestamp:      result.Timestamp,
+	}
 }
 
-type SARIFRun struct {
-	Tool       SARIFTool      `json:"tool"`
-	Results    []SARIFResult  `json:"results"`
-}
-
-type SARIFTool struct {
-	Driver SARIFDriver `json:"driver"`
-}
-
-type SARIFDriver struct {
-	Name            string      `json:"name"`
-	Version         string      `json:"version"`
-	InformationURI  string      `json:"informationUri"`
-	Rules           []SARIFRule `json:"rules"`
-}
-
-type SARIFRule struct {
-	ID               string              `json:"id"`
-	Name             string              `json:"name"`
-	ShortDescription SARIFMessage        `json:"shortDescription"`
-	FullDescription  SARIFMessage        `json:"fullDescription"`
-	DefaultConfiguration SARIFConfiguration `json:"defaultConfiguration"`
-	Properties       SARIFProperties     `json:"properties"`
-}
-
-type SARIFResult struct {
-	RuleID    string           `json:"ruleId"`
-	Message   SARIFMessage     `json:"message"`
-	Level     string           `json:"level"`
-	Locations []SARIFLocation  `json:"locations"`
-}
-
-type SARIFLocation struct {
-	PhysicalLocation SARIFPhysicalLocation `json:"physicalLocation"`
-}
-
-type SARIFPhysicalLocation struct {
-	ArtifactLocation SARIFArtifactLocation `json:"artifactLocation"`
-	Region           SARIFRegion           `json:"region"`
-}
-
-type SARIFArtifactLocation struct {
-	URI string `json:"uri"`
-}
-
-type SARIFRegion struct {
-	StartLine   int `json:"startLine"`
-	StartColumn int `json:"startColumn"`
-}
-
-type SARIFMessage struct {
-	Text string `json:"text"`
-}
-
-type SARIFConfiguration struct {
-	Level string `json:"level"`
-}
-
-type SARIFProperties struct {
-	Tags []string `json:"tags"`
-}
-
-// buildSARIFReport builds a SARIF-compliant report
-func (g *Generator) buildSARIFReport(result *audit.Result) SARIFReport {
-	var rules []SARIFRule
-	var results []SARIFResult
+// convertToReportFindings converts audit findings to report format
+func (g *Generator) convertToReportFindings(result *audit.Result) []ReportFinding {
+	var findings []ReportFinding
 	
-	ruleMap := make(map[string]bool)
-	
-	for _, compResult := range result.ComplianceResults {
-		for _, violation := range compResult.Violations {
-			ruleID := fmt.Sprintf("algo-audit/%s", strings.ToLower(violation.Algorithm))
-			
-			// Add rule if not seen before
-			if !ruleMap[ruleID] {
-				rule := SARIFRule{
-					ID:   ruleID,
-					Name: fmt.Sprintf("Deprecated or forbidden algorithm: %s", violation.Algorithm),
-					ShortDescription: SARIFMessage{
-						Text: fmt.Sprintf("Usage of %s algorithm", violation.Algorithm),
-					},
-					FullDescription: SARIFMessage{
-						Text: violation.Message,
-					},
-					DefaultConfiguration: SARIFConfiguration{
-						Level: g.mapSeverityToSARIF(violation.Severity),
-					},
-					Properties: SARIFProperties{
-						Tags: []string{"security", "cryptography", violation.Framework},
-					},
-				}
-				rules = append(rules, rule)
-				ruleMap[ruleID] = true
-			}
-			
-			// Add result
-			sarifResult := SARIFResult{
-				RuleID: ruleID,
-				Message: SARIFMessage{
-					Text: violation.Message,
-				},
-				Level: g.mapSeverityToSARIF(violation.Severity),
-				Locations: []SARIFLocation{
-					{
-						PhysicalLocation: SARIFPhysicalLocation{
-							ArtifactLocation: SARIFArtifactLocation{
-								URI: violation.Finding.FilePath,
-							},
-							Region: SARIFRegion{
-								StartLine:   violation.Finding.Line,
-								StartColumn: violation.Finding.Column,
-							},
-						},
-					},
-				},
-			}
-			results = append(results, sarifResult)
+	for _, scanResult := range result.ScanResults {
+		for _, finding := range scanResult.Findings {
+			findings = append(findings, ReportFinding{
+				Algorithm:     finding.Algorithm,
+				AlgorithmType: finding.AlgorithmType,
+				FilePath:      finding.FilePath,
+				Line:          finding.Line,
+				Column:        finding.Column,
+				CodeSnippet:   finding.CodeSnippet,
+				Scanner:       finding.Scanner,
+				Confidence:    finding.Confidence,
+				Timestamp:     finding.Timestamp,
+				Metadata:      finding.Metadata,
+			})
 		}
 	}
 	
-	return SARIFReport{
-		Schema:  "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
-		Version: "2.1.0",
-		Runs: []SARIFRun{
+	return findings
+}
+
+// convertToComplianceViolations converts compliance results to report format
+func (g *Generator) convertToComplianceViolations(result *audit.Result) []ComplianceViolation {
+	var violations []ComplianceViolation
+	
+	for _, compResult := range result.ComplianceResults {
+		for _, violation := range compResult.Violations {
+			violations = append(violations, ComplianceViolation{
+				Algorithm: violation.Algorithm,
+				Severity:  violation.Severity,
+				Status:    violation.Status,
+				Framework: compResult.Framework,
+				FilePath:  violation.Finding.FilePath,
+				Line:      violation.Finding.Line,
+				Message:   violation.Message,
+			})
+		}
+	}
+	
+	return violations
+}
+
+// generateJSON generates a JSON report
+func (g *Generator) generateJSON(summary ReportSummary, findings []ReportFinding, violations []ComplianceViolation) (string, error) {
+	report := map[string]interface{}{
+		"summary":    summary,
+		"findings":   findings,
+		"violations": violations,
+		"generator":  "AlgoAudit v1.0",
+	}
+	
+	data, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	
+	return string(data), nil
+}
+
+// generateSARIF generates a SARIF 2.1.0 report for GitHub Advanced Security
+func (g *Generator) generateSARIF(summary ReportSummary, findings []ReportFinding, violations []ComplianceViolation) (string, error) {
+	// SARIF 2.1.0 structure
+	sarif := map[string]interface{}{
+		"version": "2.1.0",
+		"$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+		"runs": []map[string]interface{}{
 			{
-				Tool: SARIFTool{
-					Driver: SARIFDriver{
-						Name:           "AlgoAudit",
-						Version:        "1.0.0",
-						InformationURI: "https://github.com/harekrishnarai/crypto-algo-auditor",
-						Rules:          rules,
+				"tool": map[string]interface{}{
+					"driver": map[string]interface{}{
+						"name":            "AlgoAudit",
+						"version":         "1.0.0",
+						"informationUri":  "https://github.com/harekrishnarai/crypto-algo-auditor",
+						"shortDescription": map[string]string{
+							"text": "Cryptographic Algorithm Compliance Scanner",
+						},
+						"fullDescription": map[string]string{
+							"text": "AlgoAudit scans source code for cryptographic algorithm usage and compliance violations",
+						},
+						"rules": g.generateSARIFRules(violations),
 					},
 				},
-				Results: results,
+				"results": g.generateSARIFResults(findings, violations),
 			},
 		},
 	}
+	
+	data, err := json.MarshalIndent(sarif, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	
+	return string(data), nil
 }
 
-// mapSeverityToSARIF maps internal severity levels to SARIF levels
-func (g *Generator) mapSeverityToSARIF(severity string) string {
-	switch strings.ToLower(severity) {
-	case "critical":
-		return "error"
-	case "high":
-		return "error"
-	case "medium":
-		return "warning"
-	case "low":
-		return "note"
-	case "info":
-		return "note"
-	default:
-		return "warning"
+// generateSARIFRules generates SARIF rules from violations
+func (g *Generator) generateSARIFRules(violations []ComplianceViolation) []map[string]interface{} {
+	ruleMap := make(map[string]map[string]interface{})
+	
+	for _, violation := range violations {
+		ruleID := fmt.Sprintf("crypto-%s", strings.ToLower(violation.Algorithm))
+		if _, exists := ruleMap[ruleID]; !exists {
+			level := "warning"
+			if violation.Severity == "CRITICAL" {
+				level = "error"
+			}
+			
+			ruleMap[ruleID] = map[string]interface{}{
+				"id": ruleID,
+				"shortDescription": map[string]string{
+					"text": fmt.Sprintf("%s algorithm detected", violation.Algorithm),
+				},
+				"fullDescription": map[string]string{
+					"text": fmt.Sprintf("Usage of %s algorithm which is %s", violation.Algorithm, strings.ToLower(violation.Status)),
+				},
+				"defaultConfiguration": map[string]string{
+					"level": level,
+				},
+				"properties": map[string]interface{}{
+					"security-severity": g.mapSeverityToScore(violation.Severity),
+					"tags": []string{"security", "cryptography"},
+				},
+			}
+		}
 	}
+	
+	var rules []map[string]interface{}
+	for _, rule := range ruleMap {
+		rules = append(rules, rule)
+	}
+	
+	return rules
+}
+
+// generateSARIFResults generates SARIF results from findings and violations
+func (g *Generator) generateSARIFResults(findings []ReportFinding, violations []ComplianceViolation) []map[string]interface{} {
+	var results []map[string]interface{}
+	
+	for _, violation := range violations {
+		ruleID := fmt.Sprintf("crypto-%s", strings.ToLower(violation.Algorithm))
+		level := "warning"
+		if violation.Severity == "CRITICAL" {
+			level = "error"
+		}
+		
+		result := map[string]interface{}{
+			"ruleId": ruleID,
+			"level":  level,
+			"message": map[string]string{
+				"text": violation.Message,
+			},
+			"locations": []map[string]interface{}{
+				{
+					"physicalLocation": map[string]interface{}{
+						"artifactLocation": map[string]string{
+							"uri": violation.FilePath,
+						},
+						"region": map[string]interface{}{
+							"startLine": violation.Line,
+						},
+					},
+				},
+			},
+			"properties": map[string]interface{}{
+				"security-severity": g.mapSeverityToScore(violation.Severity),
+				"algorithm":         violation.Algorithm,
+				"framework":         violation.Framework,
+				"status":           violation.Status,
+			},
+		}
+		
+		results = append(results, result)
+	}
+	
+	return results
+}
+
+// mapSeverityToScore maps severity to SARIF security score
+func (g *Generator) mapSeverityToScore(severity string) string {
+	switch strings.ToUpper(severity) {
+	case "CRITICAL":
+		return "9.0"
+	case "HIGH":
+		return "7.0"
+	case "MEDIUM":
+		return "5.0"
+	case "LOW":
+		return "3.0"
+	default:
+		return "1.0"
+	}
+}
+
+// Common report types used across formats
+type ReportSummary struct {
+	FilesScanned    int       `json:"files_scanned"`
+	TotalFindings   int       `json:"total_findings"`
+	TotalViolations int       `json:"total_violations"`
+	Critical        int       `json:"critical"`
+	High           int       `json:"high"`
+	Medium         int       `json:"medium"`
+	Low            int       `json:"low"`
+	Duration       string    `json:"duration"`
+	Timestamp      time.Time `json:"timestamp"`
+}
+
+type ReportFinding struct {
+	Algorithm     string                 `json:"algorithm"`
+	AlgorithmType string                 `json:"algorithm_type"`
+	FilePath      string                 `json:"file_path"`
+	Line          int                    `json:"line"`
+	Column        int                    `json:"column"`
+	CodeSnippet   string                 `json:"code_snippet"`
+	Scanner       string                 `json:"scanner"`
+	Confidence    float64                `json:"confidence"`
+	Timestamp     time.Time              `json:"timestamp"`
+	Metadata      map[string]interface{} `json:"metadata"`
+}
+
+type ComplianceViolation struct {
+	Algorithm string `json:"algorithm"`
+	Severity  string `json:"severity"`
+	Status    string `json:"status"`
+	Framework string `json:"framework"`
+	FilePath  string `json:"file_path"`
+	Line      int    `json:"line"`
+	Message   string `json:"message"`
 }

@@ -77,7 +77,14 @@ func NewAuditor(config Config) (*Auditor, error) {
 	})
 	scanners = append(scanners, goASTScanner)
 	
-	// TODO: Add other scanners (dependency, semgrep)
+	// Add Semgrep scanner for multi-language support
+	semgrepScanner := scanner.NewSemgrepScanner(&scanner.SemgrepConfig{
+		Timeout:   time.Minute * 5,
+		MaxMemory: "2GB",
+	})
+	scanners = append(scanners, semgrepScanner)
+	
+	// TODO: Add dependency scanner in next iteration
 	
 	auditor := &Auditor{
 		scanners:         scanners,
