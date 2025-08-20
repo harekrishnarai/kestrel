@@ -90,6 +90,7 @@ jobs:
         
     - name: Upload SARIF to GitHub Security
       if: steps.scan.outputs.sarif_file && (github.event_name == 'push' || github.event_name == 'pull_request')
+      continue-on-error: true
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.scan.outputs.sarif_file }}

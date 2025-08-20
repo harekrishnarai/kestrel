@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +29,27 @@ func NewSemgrepScanner(config *SemgrepConfig) *SemgrepScanner {
 	return &SemgrepScanner{
 		config: config,
 	}
+}
+
+// IsInstalled checks if Semgrep is installed and accessible
+func (s *SemgrepScanner) IsInstalled() bool {
+	_, err := exec.LookPath("semgrep")
+	return err == nil
+}
+
+// CheckVersion returns the Semgrep version if installed
+func (s *SemgrepScanner) CheckVersion() (string, error) {
+	if !s.IsInstalled() {
+		return "", fmt.Errorf("semgrep is not installed or not found in PATH")
+	}
+	
+	cmd := exec.Command("semgrep", "--version")
+	output, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("failed to get semgrep version: %w", err)
+	}
+	
+	return strings.TrimSpace(string(output)), nil
 }
 
 // Name returns the scanner identifier
@@ -91,6 +113,20 @@ func (s *SemgrepScanner) Configure(config map[string]interface{}) error {
 // Scan performs Semgrep-based scanning
 func (s *SemgrepScanner) Scan(ctx context.Context, target string) (*ScanResult, error) {
 	startTime := time.Now()
+	
+	// Check if Semgrep is installed
+	if !s.IsInstalled() {
+		return nil, fmt.Errorf("semgrep is not installed or not found in PATH. Please install Semgrep:\n" +
+			"  pip install semgrep\n" +
+			"  or visit: https://semgrep.dev/docs/getting-started/")
+	}
+	
+	// Check version compatibility
+	version, err := s.CheckVersion()
+	if err != nil {
+		return nil, fmt.Errorf("failed to check Semgrep version: %v", err)
+	}
+	log.Printf("Using Semgrep version: %s", version)
 	
 	// Validate target path
 	cleanTarget := filepath.Clean(target)

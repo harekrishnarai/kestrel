@@ -1,0 +1,645 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm MD5 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "MD5",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-md5"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm SHA1 is deprecated and should not be used"
+          },
+          "properties": {
+            "algorithm": "SHA1",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "deprecated"
+          },
+          "ruleId": "crypto-sha1"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm RC4 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "RC4",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-rc4"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm MD5 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "MD5",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-md5"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 42
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm SHA1 is deprecated and should not be used"
+          },
+          "properties": {
+            "algorithm": "SHA1",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "deprecated"
+          },
+          "ruleId": "crypto-sha1"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 49
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 58
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm RC4 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "RC4",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-rc4"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm MD5 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "MD5",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-md5"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 41
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm SHA1 is deprecated and should not be used"
+          },
+          "properties": {
+            "algorithm": "SHA1",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "deprecated"
+          },
+          "ruleId": "crypto-sha1"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 57
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 57
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 60
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 70
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm 3DES is deprecated and should not be used"
+          },
+          "properties": {
+            "algorithm": "3DES",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "deprecated"
+          },
+          "ruleId": "crypto-3des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/CryptoExample.java"
+                },
+                "region": {
+                  "startLine": 73
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm MD5 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "MD5",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-md5"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 42
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm SHA1 is deprecated and should not be used"
+          },
+          "properties": {
+            "algorithm": "SHA1",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "deprecated"
+          },
+          "ruleId": "crypto-sha1"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 49
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.go"
+                },
+                "region": {
+                  "startLine": 58
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm RC4 is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "RC4",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-rc4"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.py"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm SHA1 is deprecated and should not be used"
+          },
+          "properties": {
+            "algorithm": "SHA1",
+            "framework": "fips_140_3",
+            "security-severity": "7.0",
+            "status": "deprecated"
+          },
+          "ruleId": "crypto-sha1"
+        },
+        {
+          "level": "warning",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/crypto_example.py"
+                },
+                "region": {
+                  "startLine": 39
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Algorithm DES is forbidden and must not be used"
+          },
+          "properties": {
+            "algorithm": "DES",
+            "framework": "fips_140_3",
+            "security-severity": "9.0",
+            "status": "forbidden"
+          },
+          "ruleId": "crypto-des"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "fullDescription": {
+            "text": "AlgoAudit scans source code for cryptographic algorithm usage and compliance violations"
+          },
+          "informationUri": "https://github.com/harekrishnarai/crypto-algo-auditor",
+          "name": "AlgoAudit",
+          "rules": [
+            {
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "fullDescription": {
+                "text": "Usage of MD5 algorithm which is forbidden"
+              },
+              "id": "crypto-md5",
+              "properties": {
+                "security-severity": "7.0",
+                "tags": [
+                  "security",
+                  "cryptography"
+                ]
+              },
+              "shortDescription": {
+                "text": "MD5 algorithm detected"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "fullDescription": {
+                "text": "Usage of SHA1 algorithm which is deprecated"
+              },
+              "id": "crypto-sha1",
+              "properties": {
+                "security-severity": "7.0",
+                "tags": [
+                  "security",
+                  "cryptography"
+                ]
+              },
+              "shortDescription": {
+                "text": "SHA1 algorithm detected"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "fullDescription": {
+                "text": "Usage of DES algorithm which is forbidden"
+              },
+              "id": "crypto-des",
+              "properties": {
+                "security-severity": "9.0",
+                "tags": [
+                  "security",
+                  "cryptography"
+                ]
+              },
+              "shortDescription": {
+                "text": "DES algorithm detected"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "fullDescription": {
+                "text": "Usage of RC4 algorithm which is forbidden"
+              },
+              "id": "crypto-rc4",
+              "properties": {
+                "security-severity": "9.0",
+                "tags": [
+                  "security",
+                  "cryptography"
+                ]
+              },
+              "shortDescription": {
+                "text": "RC4 algorithm detected"
+              }
+            },
+            {
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "fullDescription": {
+                "text": "Usage of 3DES algorithm which is deprecated"
+              },
+              "id": "crypto-3des",
+              "properties": {
+                "security-severity": "7.0",
+                "tags": [
+                  "security",
+                  "cryptography"
+                ]
+              },
+              "shortDescription": {
+                "text": "3DES algorithm detected"
+              }
+            }
+          ],
+          "shortDescription": {
+            "text": "Cryptographic Algorithm Compliance Scanner"
+          },
+          "version": "1.0.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}
