@@ -43,6 +43,11 @@ jobs:
       with:
         go-version: '1.21'
         
+    - name: Install Semgrep
+      run: |
+        python3 -m pip install --upgrade pip
+        python3 -m pip install semgrep
+        
     - name: Get version
       id: version
       run: |
