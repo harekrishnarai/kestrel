@@ -58,6 +58,8 @@ func (g *Generator) GenerateReport(result *audit.Result, format string, outputFi
 	case "html":
 		htmlReporter := NewHTMLReporter(htmlConfig)
 		content, err = htmlReporter.GenerateHTML(summary, findings, violations)
+	case "pdf":
+		return g.generatePDF(summary, findings, violations, outputFile, htmlConfig.PDFConfig)
 	default:
 		return g.GenerateTable(result)
 	}
@@ -461,4 +463,33 @@ type ComplianceViolation struct {
 	FilePath  string `json:"file_path"`
 	Line      int    `json:"line"`
 	Message   string `json:"message"`
+}
+
+// generatePDF creates a PDF report
+func (g *Generator) generatePDF(summary ReportSummary, findings []ReportFinding, violations []ComplianceViolation, outputFile string, pdfConfig PDFConfig) error {
+	if outputFile == "" {
+		return fmt.Errorf("output file is required for PDF format")
+	}
+
+	// Ensure directory exists
+	dir := filepath.Dir(outputFile)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return fmt.Errorf("failed to create output directory: %w", err)
+	}
+
+	// Use default config if not provided
+	if pdfConfig.Title == "" {
+		pdfConfig = DefaultPDFConfig()
+	}
+
+	// Create PDF reporter
+	pdfReporter := NewPDFReporter(pdfConfig)
+
+	// Generate PDF with detailed findings
+	if err := pdfReporter.GeneratePDF(&summary, findings, violations, outputFile); err != nil {
+		return fmt.Errorf("failed to generate PDF: %w", err)
+	}
+
+	fmt.Fprintf(g.output, "PDF report saved to: %s\n", outputFile)
+	return nil
 }

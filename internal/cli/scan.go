@@ -25,12 +25,14 @@ type scanConfig struct {
 	OutputJSON   bool
 	OutputSARIF  bool
 	OutputHTML   bool
+	OutputPDF    bool
 	OutputFile   string
 	Verbose      bool
 	Debug        bool
 	HTMLCharts   bool
 	HTMLTheme    string
 	HTMLMetadata bool
+	PDFConfig    report.PDFConfig
 }
 
 func init() {
@@ -39,12 +41,21 @@ func init() {
 	scanCmd.Flags().Bool("json", false, "Output results in JSON format")
 	scanCmd.Flags().Bool("sarif", false, "Output results in SARIF format")
 	scanCmd.Flags().Bool("html", false, "Output results in HTML format")
+	scanCmd.Flags().Bool("pdf", false, "Output results in PDF format")
 	scanCmd.Flags().StringP("output", "o", "", "Output file (stdout if not specified)")
 	
 	// HTML-specific options
 	scanCmd.Flags().Bool("html-charts", true, "Include charts in HTML report")
 	scanCmd.Flags().String("html-theme", "light", "HTML report theme (light, dark)")
 	scanCmd.Flags().Bool("html-metadata", true, "Include metadata in HTML report")
+	
+	// PDF-specific options
+	scanCmd.Flags().String("pdf-title", "Security Compliance Report", "PDF report title")
+	scanCmd.Flags().String("pdf-description", "Cryptographic Security Assessment", "PDF report description")
+	scanCmd.Flags().String("pdf-company", "Security Team", "Company/organization name for PDF")
+	scanCmd.Flags().String("pdf-theme", "professional", "PDF report theme (professional, corporate)")
+	scanCmd.Flags().String("pdf-orientation", "P", "PDF orientation (P=Portrait, L=Landscape)")
+	scanCmd.Flags().String("pdf-page-size", "A4", "PDF page size (A4, Letter, Legal)")
 }
 
 func runScan(cmd *cobra.Command, args []string) error {
@@ -91,6 +102,7 @@ func parseScanConfig(cmd *cobra.Command) (*scanConfig, error) {
 	outputJSON, _ := cmd.Flags().GetBool("json")
 	outputSARIF, _ := cmd.Flags().GetBool("sarif")
 	outputHTML, _ := cmd.Flags().GetBool("html")
+	outputPDF, _ := cmd.Flags().GetBool("pdf")
 	outputFile, _ := cmd.Flags().GetString("output")
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	debug, _ := cmd.Flags().GetBool("debug")
@@ -100,18 +112,37 @@ func parseScanConfig(cmd *cobra.Command) (*scanConfig, error) {
 	htmlTheme, _ := cmd.Flags().GetString("html-theme")
 	htmlMetadata, _ := cmd.Flags().GetBool("html-metadata")
 	
+	// PDF-specific options
+	pdfTitle, _ := cmd.Flags().GetString("pdf-title")
+	pdfDescription, _ := cmd.Flags().GetString("pdf-description")
+	pdfCompany, _ := cmd.Flags().GetString("pdf-company")
+	pdfTheme, _ := cmd.Flags().GetString("pdf-theme")
+	pdfOrientation, _ := cmd.Flags().GetString("pdf-orientation")
+	pdfPageSize, _ := cmd.Flags().GetString("pdf-page-size")
+	
+	pdfConfig := report.PDFConfig{
+		Title:       pdfTitle,
+		Description: pdfDescription,
+		Company:     pdfCompany,
+		Theme:       pdfTheme,
+		Orientation: pdfOrientation,
+		PageSize:    pdfPageSize,
+	}
+	
 	return &scanConfig{
 		Path:         path,
 		Frameworks:   frameworks,
 		OutputJSON:   outputJSON,
 		OutputSARIF:  outputSARIF,
 		OutputHTML:   outputHTML,
+		OutputPDF:    outputPDF,
 		OutputFile:   outputFile,
 		Verbose:      verbose,
 		Debug:        debug,
 		HTMLCharts:   htmlCharts,
 		HTMLTheme:    htmlTheme,
 		HTMLMetadata: htmlMetadata,
+		PDFConfig:    pdfConfig,
 	}, nil
 }
 
@@ -147,6 +178,9 @@ func validateScanConfig(config *scanConfig) error {
 	if config.OutputHTML {
 		formatCount++
 	}
+	if config.OutputPDF {
+		formatCount++
+	}
 	
 	if formatCount > 1 {
 		return fmt.Errorf("only one output format can be specified")
@@ -167,6 +201,8 @@ func generateReport(config *scanConfig, results *audit.Result) error {
 		format = "sarif"
 	} else if config.OutputHTML {
 		format = "html"
+	} else if config.OutputPDF {
+		format = "pdf"
 	}
 	
 	// Configure HTML options
@@ -177,6 +213,7 @@ func generateReport(config *scanConfig, results *audit.Result) error {
 		Theme:          config.HTMLTheme,
 		ShowMetadata:   config.HTMLMetadata,
 		GroupByFile:    false,
+		PDFConfig:      config.PDFConfig,
 	}
 	
 	// Generate report using new API

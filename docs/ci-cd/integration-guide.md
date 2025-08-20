@@ -82,6 +82,14 @@ jobs:
           --html-charts \
           --html-theme light
           
+        algoaudit scan \
+          --path . \
+          --frameworks fips_140_3,pci_dss_4 \
+          --pdf \
+          --output reports/security-report.pdf \
+          --pdf-title "Security Compliance Report" \
+          --pdf-company "Your Organization"
+          
     - name: Upload Security Results
       uses: github/codeql-action/upload-sarif@v2
       with:

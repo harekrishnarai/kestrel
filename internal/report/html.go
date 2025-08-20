@@ -24,6 +24,7 @@ type HTMLConfig struct {
 	CustomCSS       string
 	ShowMetadata    bool
 	GroupByFile     bool
+	PDFConfig       PDFConfig
 }
 
 // NewHTMLReporter creates a new HTML reporter

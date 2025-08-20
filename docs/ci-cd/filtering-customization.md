@@ -336,6 +336,42 @@ algoaudit scan --path . \
 
 ## Output Formats
 
+### PDF Format Options
+
+Generate professional PDF reports with customizable layouts:
+
+```bash
+# Basic PDF report
+algoaudit scan --path . --pdf --output security-report.pdf
+
+# Customized PDF with branding
+algoaudit scan --path . --pdf --output quarterly-report.pdf \
+  --pdf-title "Q1 2024 Security Assessment" \
+  --pdf-description "Comprehensive Cryptographic Compliance Review" \
+  --pdf-company "ACME Corporation Security Team"
+
+# Landscape orientation for wide tables
+algoaudit scan --path . --pdf --output landscape-report.pdf \
+  --pdf-orientation L \
+  --pdf-page-size Letter \
+  --pdf-theme corporate
+
+# Executive summary PDF
+algoaudit scan --path . --pdf --output executive-summary.pdf \
+  --pdf-title "Executive Security Summary" \
+  --pdf-company "Board of Directors" \
+  --pdf-theme professional \
+  --min-severity high
+```
+
+**PDF Configuration Options:**
+- `--pdf-title`: Report title (default: "Security Compliance Report")
+- `--pdf-description`: Report description 
+- `--pdf-company`: Organization name
+- `--pdf-theme`: Theme style (professional, corporate)
+- `--pdf-orientation`: Page orientation (P=Portrait, L=Landscape)
+- `--pdf-page-size`: Page size (A4, Letter, Legal)
+
 ### JSON Format Options
 
 Customize JSON output structure:

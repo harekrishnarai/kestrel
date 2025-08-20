@@ -17,7 +17,7 @@ Welcome to the Enhanced Reporting & CI/CD Integration documentation for AlgoAudi
 The Enhanced Reporting & CI/CD Integration feature set provides:
 
 - **Interactive HTML Reports** with charts and graphs
-- **Multi-format Output** (HTML, JSON, SARIF, CSV)
+- **Multi-format Output** (HTML, JSON, SARIF, PDF, CSV)
 - **GitHub Actions Workflows** for automated security scanning
 - **Enterprise CI/CD Templates** for various platforms
 - **Advanced Report Filtering** and customization options
@@ -226,6 +226,21 @@ python3 -m pip install semgrep
   --output comprehensive-report.html \
   --report-title "Security Assessment Report" \
   --report-description "Comprehensive cryptographic security analysis"
+```
+
+### 4. Professional PDF Report
+
+```bash
+# Generate professional PDF report
+./algoaudit scan \
+  --path . \
+  --frameworks fips_140_3,pci_dss_4 \
+  --pdf \
+  --output security-assessment.pdf \
+  --pdf-title "Q1 2024 Security Assessment" \
+  --pdf-description "Comprehensive Cryptographic Compliance Review" \
+  --pdf-company "ACME Corporation Security Team" \
+  --pdf-theme corporate
 ```
 
 ## 📚 Documentation Structure
