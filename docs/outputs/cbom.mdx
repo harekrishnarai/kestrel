@@ -1,0 +1,17 @@
+---
+title: "CBOM Output"
+description: "Export CycloneDX CBOMs for cryptographic visibility."
+sidebar_position: 2
+---
+
+Kestrel generates CycloneDX 1.6 CBOMs that describe cryptographic algorithm usage.
+
+```bash
+kestrel scan --cbom --output cbom.json
+```
+
+You can also audit existing CBOMs:
+
+```bash
+kestrel cbom-audit --input cbom.json --frameworks fips_140_3,pci_dss_4
+```

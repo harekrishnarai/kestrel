@@ -1,0 +1,27 @@
+---
+title: "Installation"
+description: "Install Kestrel locally or via Go."
+sidebar_position: 1
+---
+
+## Install from Source
+
+```bash
+git clone https://github.com/harekrishnarai/kestrel.git
+cd kestrel
+go build -o bin/kestrel ./cmd/kestrel
+```
+
+## Install with Go
+
+```bash
+go install github.com/harekrishnarai/kestrel/cmd/kestrel@latest
+```
+
+## Dependencies
+
+Kestrel can use Semgrep for multi-language scanning. If you want Semgrep support:
+
+```bash
+python3 -m pip install semgrep
+```

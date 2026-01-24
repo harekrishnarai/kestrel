@@ -217,7 +217,22 @@ jobs:
     - name: Upload SARIF
       uses: github/codeql-action/upload-sarif@v2
       with:
-        sarif_file: results.sarif
+    sarif_file: results.sarif
+```
+
+## Documentation Site (Docusaurus)
+
+Kestrel docs are powered by Docusaurus and can be served locally.
+
+```bash
+npm install
+npm run start
+```
+
+Build the static site:
+
+```bash
+npm run build
 ```
 
 ## Documentation

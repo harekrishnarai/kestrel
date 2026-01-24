@@ -1,0 +1,17 @@
+---
+title: "cbom-audit"
+description: "Audit a CycloneDX CBOM against compliance frameworks."
+sidebar_position: 2
+---
+
+## Basic Usage
+
+```bash
+kestrel cbom-audit --input cbom.json --frameworks fips_140_3,pci_dss_4
+```
+
+## Options
+
+- `--input`: Path to the CycloneDX CBOM
+- `--frameworks`: Compliance frameworks to check
+- `--schema-validate`: Validate CBOM with CycloneDX schema (default: true)

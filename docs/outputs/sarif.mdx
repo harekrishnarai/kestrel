@@ -1,0 +1,20 @@
+---
+title: "SARIF Output"
+description: "Export findings in SARIF 2.1.0 format for security platforms."
+sidebar_position: 1
+---
+
+Kestrel can export results as SARIF for GitHub Advanced Security and other tools.
+
+```bash
+kestrel scan --sarif --output results.sarif
+```
+
+## GitHub Upload Example
+
+```yaml
+- name: Upload SARIF
+  uses: github/codeql-action/upload-sarif@v2
+  with:
+    sarif_file: results.sarif
+```
