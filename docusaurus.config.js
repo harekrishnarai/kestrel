@@ -7,7 +7,11 @@ const config = {
   url: "https://kestrel.harekrishnarai.me",
   baseUrl: "/",
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "warn",
+  markdown: {
+    hooks: {
+      onBrokenMarkdownLinks: "warn",
+    },
+  },
   favicon: "img/favicon.svg",
   organizationName: "harekrishnarai",
   projectName: "kestrel",
