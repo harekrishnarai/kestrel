@@ -1,7 +1,7 @@
-# GitHub Actions Issues Fixed
+# GitHub Actions Guidance
 
 ## Summary
-Fixed multiple GitHub Actions workflow failures in the Kestrel CI/CD pipeline.
+Kestrel does not ship GitHub Actions workflows. Use the templates in `docs/ci-cd/README.md` and `docs/ci-cd/implementation-examples.md`.
 
 ## Issues Identified & Fixed
 
@@ -120,8 +120,7 @@ Code scanning is not enabled for this repository. Please enable code scanning in
 
 ## Files Changed
 
-- `.github/workflows/kestrel.yml` - Updated action versions and simplified build
-- `.github/workflows/kestrel-advanced.yml` - Updated action versions
+- Use the workflow templates in `docs/ci-cd/README.md` or `docs/ci-cd/implementation-examples.md`.
 
 ## Expected Outcome
 
@@ -135,7 +134,7 @@ After these fixes:
 
 ## Next Steps
 
-1. **Monitor new workflow runs** after fixes are pushed
+1. **Monitor new workflow runs** after adding the template
 2. **Enable GitHub Advanced Security** if SARIF integration to Security tab is desired
 3. **Review generated compliance reports** in workflow artifacts
 4. **Consider adding release automation** for the Kestrel binary

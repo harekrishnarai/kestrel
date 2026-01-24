@@ -65,6 +65,8 @@ kestrel scan --path . \
 
 ### GitHub Actions Quick Setup
 
+Note: Kestrel does not ship workflow files in `.github/workflows`. Use the template below.
+
 ```yaml
 # .github/workflows/security-scan.yml
 name: Security Scan
