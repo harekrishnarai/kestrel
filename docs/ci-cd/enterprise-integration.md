@@ -1,6 +1,6 @@
 # Enterprise Integration Guide
 
-This guide covers enterprise-level features and integrations for AlgoAudit, including security orchestration, compliance automation, and enterprise security platform integration.
+This guide covers enterprise-level features and integrations for Kestrel, including security orchestration, compliance automation, and enterprise security platform integration.
 
 ## Table of Contents
 
@@ -20,63 +20,63 @@ Integrate with Splunk for centralized security monitoring:
 
 **splunk-integration.conf**
 ```ini
-[algoaudit_findings]
+[kestrel_findings]
 SHOULD_LINEMERGE = false
 TRUNCATE = 10000
 TIME_PREFIX = \"timestamp\":\"
 TIME_FORMAT = %Y-%m-%dT%H:%M:%S
 KV_MODE = json
 category = Application
-description = AlgoAudit Security Findings
+description = Kestrel Security Findings
 ```
 
 **Splunk Universal Forwarder Configuration:**
 ```bash
-# Monitor AlgoAudit JSON reports
-./splunk add monitor /var/log/algoaudit/reports/ \
-  -sourcetype algoaudit_findings \
+# Monitor Kestrel JSON reports
+./splunk add monitor /var/log/kestrel/reports/ \
+  -sourcetype kestrel_findings \
   -index security
 
 # Send to Splunk via API
 curl -k https://splunk.company.com:8088/services/collector \
   -H "Authorization: Splunk $SPLUNK_HEC_TOKEN" \
-  -d @algoaudit-report.json
+  -d @kestrel-report.json
 ```
 
 **Splunk Search Queries:**
 ```splunk
 # Critical findings trend
-index=security sourcetype=algoaudit_findings severity=critical
+index=security sourcetype=kestrel_findings severity=critical
 | timechart span=1d count by rule_id
 
 # Compliance score over time
-index=security sourcetype=algoaudit_findings
+index=security sourcetype=kestrel_findings
 | eval compliance_score=round((compliant_requirements/total_requirements)*100, 2)
 | timechart span=1d avg(compliance_score)
 
 # Top vulnerable repositories
-index=security sourcetype=algoaudit_findings
+index=security sourcetype=kestrel_findings
 | stats count by repository, severity
 | sort -count
 ```
 
 ### IBM QRadar Integration
 
-Configure AlgoAudit findings for QRadar SIEM:
+Configure Kestrel findings for QRadar SIEM:
 
 **qradar-dsm.xml**
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <device-extension xmlns="event_parsing/device_extension">
-    <pattern id="AlgoAudit_Finding">
+    <pattern id="Kestrel_Finding">
         <![CDATA[\"severity\":\"(?P<severity>\w+)\".*\"rule_id\":\"(?P<rule_id>[^"]+)\".*\"file\":\"(?P<filename>[^"]+)\"]]>
     </pattern>
     
-    <event-match-single pattern-id="AlgoAudit_Finding">
+    <event-match-single pattern-id="Kestrel_Finding">
         <event>
-            <custom-property name="AlgoAuditSeverity" property-name="severity"/>
-            <custom-property name="AlgoAuditRuleID" property-name="rule_id"/>
-            <custom-property name="AlgoAuditFile" property-name="filename"/>
+            <custom-property name="KestrelSeverity" property-name="severity"/>
+            <custom-property name="KestrelRuleID" property-name="rule_id"/>
+            <custom-property name="KestrelFile" property-name="filename"/>
         </event>
     </event-match-single>
 </device-extension>
@@ -90,15 +90,15 @@ Send findings to Elasticsearch:
 ```ruby
 input {
   file {
-    path => "/var/log/algoaudit/*.json"
+    path => "/var/log/kestrel/*.json"
     start_position => "beginning"
     codec => "json"
-    type => "algoaudit"
+    type => "kestrel"
   }
 }
 
 filter {
-  if [type] == "algoaudit" {
+  if [type] == "kestrel" {
     # Parse severity as numeric for sorting
     if [severity] == "critical" {
       mutate { add_field => { "severity_numeric" => 4 } }
@@ -118,10 +118,10 @@ filter {
 }
 
 output {
-  if [type] == "algoaudit" {
+  if [type] == "kestrel" {
     elasticsearch {
       hosts => ["elasticsearch:9200"]
-      index => "algoaudit-findings-%{+YYYY.MM.dd}"
+      index => "kestrel-findings-%{+YYYY.MM.dd}"
     }
   }
 }
@@ -131,12 +131,12 @@ output {
 ```json
 {
   "dashboard": {
-    "title": "AlgoAudit Security Dashboard",
+    "title": "Kestrel Security Dashboard",
     "visualizations": [
       {
         "type": "pie",
         "title": "Findings by Severity",
-        "query": "index:algoaudit-findings-*",
+        "query": "index:kestrel-findings-*",
         "aggregation": {
           "field": "severity",
           "type": "terms"
@@ -145,7 +145,7 @@ output {
       {
         "type": "line",
         "title": "Security Trends",
-        "query": "index:algoaudit-findings-*",
+        "query": "index:kestrel-findings-*",
         "time_field": "timestamp",
         "aggregation": {
           "field": "severity_numeric",
@@ -171,13 +171,13 @@ saml:
     metadata_url: "https://idp.company.com/saml/metadata"
     entity_id: "https://idp.company.com"
     sso_url: "https://idp.company.com/saml/sso"
-    certificate_file: "/etc/algoaudit/saml/idp-cert.pem"
+    certificate_file: "/etc/kestrel/saml/idp-cert.pem"
     
   service_provider:
-    entity_id: "algoaudit.company.com"
-    acs_url: "https://algoaudit.company.com/saml/acs"
-    private_key_file: "/etc/algoaudit/saml/sp-key.pem"
-    certificate_file: "/etc/algoaudit/saml/sp-cert.pem"
+    entity_id: "kestrel.company.com"
+    acs_url: "https://kestrel.company.com/saml/acs"
+    private_key_file: "/etc/kestrel/saml/sp-key.pem"
+    certificate_file: "/etc/kestrel/saml/sp-cert.pem"
     
   attribute_mapping:
     email: "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"
@@ -202,7 +202,7 @@ ldap:
     host: "ldap.company.com"
     port: 636
     use_ssl: true
-    bind_dn: "CN=AlgoAuditSvc,OU=ServiceAccounts,DC=company,DC=com"
+    bind_dn: "CN=KestrelSvc,OU=ServiceAccounts,DC=company,DC=com"
     bind_password: "${LDAP_BIND_PASSWORD}"
     
   search:
@@ -217,7 +217,7 @@ ldap:
     groups: "memberOf"
     
   authorization:
-    require_group: "CN=AlgoAuditUsers,OU=Groups,DC=company,DC=com"
+    require_group: "CN=KestrelUsers,OU=Groups,DC=company,DC=com"
     admin_groups:
       - "CN=SecurityAdmins,OU=Groups,DC=company,DC=com"
       - "CN=ITAdmins,OU=Groups,DC=company,DC=com"
@@ -239,7 +239,7 @@ oauth:
     tenant_id: "${AZURE_TENANT_ID}"
     client_id: "${AZURE_CLIENT_ID}"
     client_secret: "${AZURE_CLIENT_SECRET}"
-    redirect_uri: "https://algoaudit.company.com/auth/callback"
+    redirect_uri: "https://kestrel.company.com/auth/callback"
     scopes:
       - "openid"
       - "profile"
@@ -529,7 +529,7 @@ sox_compliance:
         - "Use AES-256 for data encryption"
         - "Use RSA-2048 or higher for key exchange"
         - "Implement proper key management"
-      algoaudit_rules:
+      kestrel_rules:
         - "approved-encryption-algorithms"
         - "minimum-key-length"
         - "key-management-best-practices"
@@ -542,7 +542,7 @@ sox_compliance:
         - "Use SHA-256 or stronger for data integrity"
         - "Implement digital signatures for critical transactions"
         - "Maintain hash verification logs"
-      algoaudit_rules:
+      kestrel_rules:
         - "secure-hash-algorithms"
         - "digital-signature-implementation"
       testing_frequency: "quarterly"
@@ -718,7 +718,7 @@ business_intelligence:
     
     tables:
       findings:
-        name: "algoaudit_findings"
+        name: "kestrel_findings"
         partitioning: "scan_date"
         retention: "7_years"
         
@@ -734,7 +734,7 @@ business_intelligence:
 
   etl_pipelines:
     findings_pipeline:
-      source: "algoaudit_json_reports"
+      source: "kestrel_json_reports"
       schedule: "0 */6 * * *"  # Every 6 hours
       transformations:
         - "normalize_severity_levels"
@@ -743,7 +743,7 @@ business_intelligence:
         - "enrich_with_repository_data"
         
     compliance_pipeline:
-      source: "algoaudit_compliance_reports"
+      source: "kestrel_compliance_reports"
       schedule: "0 8 * * *"  # Daily at 8 AM
       transformations:
         - "aggregate_compliance_scores"
@@ -846,21 +846,21 @@ enterprise_scaling:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: algoaudit-enterprise
+  name: kestrel-enterprise
   namespace: security
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: algoaudit-enterprise
+      app: kestrel-enterprise
   template:
     metadata:
       labels:
-        app: algoaudit-enterprise
+        app: kestrel-enterprise
     spec:
       containers:
-      - name: algoaudit
-        image: algoaudit:enterprise-latest
+      - name: kestrel
+        image: kestrel:enterprise-latest
         resources:
           requests:
             memory: "2Gi"
@@ -869,14 +869,14 @@ spec:
             memory: "8Gi"
             cpu: "4"
         env:
-        - name: ALGOAUDIT_MODE
+        - name: KESTREL_MODE
           value: "enterprise"
-        - name: ALGOAUDIT_CONFIG
+        - name: KESTREL_CONFIG
           value: "/config/enterprise-config.yaml"
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: algoaudit-secrets
+              name: kestrel-secrets
               key: database-url
         volumeMounts:
         - name: config
@@ -886,19 +886,19 @@ spec:
       volumes:
       - name: config
         configMap:
-          name: algoaudit-enterprise-config
+          name: kestrel-enterprise-config
       - name: cache
         persistentVolumeClaim:
-          claimName: algoaudit-cache-pvc
+          claimName: kestrel-cache-pvc
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: algoaudit-enterprise-service
+  name: kestrel-enterprise-service
   namespace: security
 spec:
   selector:
-    app: algoaudit-enterprise
+    app: kestrel-enterprise
   ports:
   - port: 80
     targetPort: 8080

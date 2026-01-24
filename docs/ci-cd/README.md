@@ -1,6 +1,6 @@
 # Enhanced Reporting & CI/CD Integration - README
 
-Welcome to the Enhanced Reporting & CI/CD Integration documentation for AlgoAudit. This comprehensive guide covers advanced reporting capabilities, continuous integration workflows, and enterprise-grade automation features.
+Welcome to the Enhanced Reporting & CI/CD Integration documentation for Kestrel. This comprehensive guide covers advanced reporting capabilities, continuous integration workflows, and enterprise-grade automation features.
 
 ## 📋 Table of Contents
 
@@ -37,7 +37,7 @@ The Enhanced Reporting & CI/CD Integration feature set provides:
 
 ```bash
 # Generate HTML report with charts
-algoaudit scan --path . \
+kestrel scan --path . \
   --html \
   --output security-report.html \
   --html-charts \
@@ -75,12 +75,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Run AlgoAudit
+    - name: Run Kestrel
       run: |
-        curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-        chmod +x algoaudit
+        curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+        chmod +x kestrel
         python3 -m pip install semgrep
-        ./algoaudit scan --path . --sarif --output results.sarif
+        ./kestrel scan --path . --sarif --output results.sarif
     - name: Upload to GitHub Security
       uses: github/codeql-action/upload-sarif@v2
       with:
@@ -114,7 +114,7 @@ jobs:
 ### Example Configuration
 
 ```yaml
-# algoaudit-config.yaml
+# kestrel-config.yaml
 scan:
   frameworks: [fips_140_3, pci_dss_4]
   min_severity: medium
@@ -160,7 +160,7 @@ report:
 
 ```bash
 # Multi-framework compliance scan for banking
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3,pci_dss_4,sox_crypto \
   --min-severity high \
@@ -173,7 +173,7 @@ report:
 
 ```bash
 # HIPAA compliance with PHI protection focus
-./algoaudit scan \
+./kestrel scan \
   --path src/patient-data/ \
   --frameworks hipaa_crypto,fips_140_3 \
   --html \
@@ -185,7 +185,7 @@ report:
 
 ```bash
 # PCI DSS compliance for payment processing
-./algoaudit scan \
+./kestrel scan \
   --path src/payments/ \
   --frameworks pci_dss_4 \
   --min-severity critical \
@@ -200,10 +200,10 @@ report:
 
 ```bash
 # Download and run basic scan
-curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-chmod +x algoaudit
+curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+chmod +x kestrel
 python3 -m pip install semgrep
-./algoaudit scan --path . --html --output security-report.html
+./kestrel scan --path . --html --output security-report.html
 ```
 
 ### 2. GitHub Actions Integration
@@ -217,7 +217,7 @@ python3 -m pip install semgrep
 
 ```bash
 # Generate comprehensive report with all features
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3,pci_dss_4 \
   --html \
@@ -232,7 +232,7 @@ python3 -m pip install semgrep
 
 ```bash
 # Generate professional PDF report
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3,pci_dss_4 \
   --pdf \
@@ -268,12 +268,12 @@ docs/ci-cd/
 1. **Semgrep Installation**: Ensure Python 3.7+ and pip are available
 2. **Memory Usage**: Use `--parallel-workers` to limit resource consumption  
 3. **Network Access**: Ensure connectivity to GitHub and Semgrep rule repositories
-4. **File Permissions**: Verify AlgoAudit binary has execute permissions
+4. **File Permissions**: Verify Kestrel binary has execute permissions
 
 ### Getting Help
 
 - Check the [troubleshooting examples](implementation-examples.md#troubleshooting-examples)
-- Review the [GitHub Issues](https://github.com/harekrishnarai/crypto-algo-auditor/issues)
+- Review the [GitHub Issues](https://github.com/harekrishnarai/kestrel/issues)
 - Consult the [implementation examples](implementation-examples.md) for common patterns
 
 ## 🎉 Success Examples

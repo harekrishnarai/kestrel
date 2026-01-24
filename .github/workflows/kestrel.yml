@@ -1,4 +1,4 @@
-name: AlgoAudit Security Scan
+name: Kestrel Security Scan
 
 on:
   push:
@@ -59,13 +59,13 @@ jobs:
         python3 -m pip install --upgrade pip
         python3 -m pip install semgrep
         
-    - name: Download AlgoAudit
+    - name: Download Kestrel
       run: |
         # Always build from source when in repository
-        echo "Building AlgoAudit from source..."
-        go build -o algoaudit ./cmd/algoaudit
+        echo "Building Kestrel from source..."
+        go build -o kestrel ./cmd/kestrel
         
-    - name: Run AlgoAudit Scan
+    - name: Run Kestrel Scan
       id: scan
       run: |
         SCAN_PATH="${{ github.event.inputs.scan_path || '.' }}"
@@ -77,16 +77,16 @@ jobs:
         mkdir -p reports
         
         if [ "$OUTPUT_FORMAT" = "sarif" ]; then
-          ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --sarif --output reports/algoaudit.sarif
-          echo "sarif_file=reports/algoaudit.sarif" >> $GITHUB_OUTPUT
+          ./kestrel scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --sarif --output reports/kestrel.sarif
+          echo "sarif_file=reports/kestrel.sarif" >> $GITHUB_OUTPUT
         elif [ "$OUTPUT_FORMAT" = "json" ]; then
-          ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --json --output reports/algoaudit.json
+          ./kestrel scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --json --output reports/kestrel.json
         elif [ "$OUTPUT_FORMAT" = "html" ]; then
-          ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --html --output reports/algoaudit.html --html-charts
+          ./kestrel scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --html --output reports/kestrel.html --html-charts
         fi
         
         # Always generate table output for job summary
-        ./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 > reports/summary.txt
+        ./kestrel scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 > reports/summary.txt
         
     - name: Upload SARIF to GitHub Security
       if: steps.scan.outputs.sarif_file && (github.event_name == 'push' || github.event_name == 'pull_request')
@@ -94,12 +94,12 @@ jobs:
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.scan.outputs.sarif_file }}
-        category: algoaudit
+        category: kestrel
         
     - name: Upload Reports as Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: algoaudit-reports-${{ github.run_number }}
+        name: kestrel-reports-${{ github.run_number }}
         path: reports/
         retention-days: 30
         
@@ -113,7 +113,7 @@ jobs:
           
           if (fs.existsSync(path)) {
             const report = fs.readFileSync(path, 'utf8');
-            const body = `## 🔐 AlgoAudit Security Scan Results
+            const body = `## 🔐 Kestrel Security Scan Results
             
             <details>
             <summary>Cryptographic Algorithm Compliance Report</summary>
@@ -139,7 +139,7 @@ jobs:
     - name: Create Job Summary
       if: always()
       run: |
-        echo "## 🔐 AlgoAudit Security Scan Results" >> $GITHUB_STEP_SUMMARY
+        echo "## 🔐 Kestrel Security Scan Results" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "### Scan Configuration" >> $GITHUB_STEP_SUMMARY
         echo "- **Path**: \`${{ github.event.inputs.scan_path || '.' }}\`" >> $GITHUB_STEP_SUMMARY

@@ -11,7 +11,7 @@ import (
 )
 
 // Example program demonstrating various cryptographic algorithms
-// This file is used for testing the AlgoAudit scanner
+// This file is used for testing the Kestrel scanner
 
 func main() {
 	fmt.Println("Crypto Algorithm Examples")

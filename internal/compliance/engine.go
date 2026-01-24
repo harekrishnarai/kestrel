@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
-	"github.com/harekrishnarai/crypto-algo-auditor/internal/scanner"
+	"github.com/harekrishnarai/kestrel/internal/scanner"
 )
 
 // Violation represents a compliance violation

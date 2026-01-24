@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/harekrishnarai/crypto-algo-auditor/internal/cli"
+	"github.com/harekrishnarai/kestrel/internal/cli"
 )
 
 func main() {

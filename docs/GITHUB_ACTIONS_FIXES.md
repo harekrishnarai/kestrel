@@ -1,7 +1,7 @@
 # GitHub Actions Issues Fixed
 
 ## Summary
-Fixed multiple GitHub Actions workflow failures in the AlgoAudit CI/CD pipeline.
+Fixed multiple GitHub Actions workflow failures in the Kestrel CI/CD pipeline.
 
 ## Issues Identified & Fixed
 
@@ -43,17 +43,17 @@ Error: This request has been automatically failed because it uses a deprecated v
 
 **Problem**: Some scan commands missing `--frameworks` flag
 ```bash
-./algoaudit scan --path "$SCAN_PATH" --sarif --output reports/algoaudit.sarif
+./kestrel scan --path "$SCAN_PATH" --sarif --output reports/kestrel.sarif
 ```
 
 **Fix**: Added frameworks to all scan commands for consistency
 ```bash
-./algoaudit scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --sarif --output reports/algoaudit.sarif
+./kestrel scan --path "$SCAN_PATH" --frameworks fips_140_3,pci_dss_4 --sarif --output reports/kestrel.sarif
 ```
 
 ### 4. Artifact Chain Dependency Issues ❌➜✅
 
-**Problem**: "Security Policy Enforcement" job couldn't find `algoaudit-compliance-reports` artifact because "Generate Compliance Reports" job failed due to deprecated action
+**Problem**: "Security Policy Enforcement" job couldn't find `kestrel-compliance-reports` artifact because "Generate Compliance Reports" job failed due to deprecated action
 
 **Effect**: Cascading failures across dependent jobs
 
@@ -63,20 +63,20 @@ Error: This request has been automatically failed because it uses a deprecated v
 
 **Problem**: Complex fallback logic between downloading releases vs building from source
 ```bash
-if [ -f "go.mod" ] && grep -q "crypto-algo-auditor" go.mod; then
-  echo "Building AlgoAudit from source..."
-  go build -o algoaudit ./cmd/algoaudit
+if [ -f "go.mod" ] && grep -q "kestrel" go.mod; then
+  echo "Building Kestrel from source..."
+  go build -o kestrel ./cmd/kestrel
 else
-  echo "Downloading AlgoAudit release..."
-  curl -L https://github.com/.../releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-  chmod +x algoaudit
+  echo "Downloading Kestrel release..."
+  curl -L https://github.com/.../releases/latest/download/kestrel-linux-amd64 -o kestrel
+  chmod +x kestrel
 fi
 ```
 
 **Fix**: Simplified to always build from source in CI
 ```bash
-echo "Building AlgoAudit from source..."
-go build -o algoaudit ./cmd/algoaudit
+echo "Building Kestrel from source..."
+go build -o kestrel ./cmd/kestrel
 ```
 
 ## Remaining Issue: Code Scanning Not Enabled ⚠️
@@ -96,19 +96,19 @@ Code scanning is not enabled for this repository. Please enable code scanning in
 
 1. ✅ **Local Testing**: All commands tested locally and work correctly
    ```bash
-   ./algoaudit scan --path . --frameworks fips_140_3,pci_dss_4 --sarif --output test.sarif
-   ./algoaudit scan --path . --frameworks fips_140_3,pci_dss_4 --html --output test.html
-   ./algoaudit scan --path . --frameworks fips_140_3,pci_dss_4 --json --output test.json
+   ./kestrel scan --path . --frameworks fips_140_3,pci_dss_4 --sarif --output test.sarif
+   ./kestrel scan --path . --frameworks fips_140_3,pci_dss_4 --html --output test.html
+   ./kestrel scan --path . --frameworks fips_140_3,pci_dss_4 --json --output test.json
    ```
 
 2. ✅ **Build Testing**: Verified project builds successfully
    ```bash
-   go build -o algoaudit ./cmd/algoaudit
+   go build -o kestrel ./cmd/kestrel
    ```
 
 3. ✅ **Dependency Check**: Confirmed Semgrep integration works
    ```bash
-   ./algoaudit check
+   ./kestrel check
    # Output: ✓ Semgrep: installed (version 1.132.1)
    ```
 
@@ -120,8 +120,8 @@ Code scanning is not enabled for this repository. Please enable code scanning in
 
 ## Files Changed
 
-- `.github/workflows/algoaudit.yml` - Updated action versions and simplified build
-- `.github/workflows/algoaudit-advanced.yml` - Updated action versions
+- `.github/workflows/kestrel.yml` - Updated action versions and simplified build
+- `.github/workflows/kestrel-advanced.yml` - Updated action versions
 
 ## Expected Outcome
 
@@ -138,6 +138,6 @@ After these fixes:
 1. **Monitor new workflow runs** after fixes are pushed
 2. **Enable GitHub Advanced Security** if SARIF integration to Security tab is desired
 3. **Review generated compliance reports** in workflow artifacts
-4. **Consider adding release automation** for the AlgoAudit binary
+4. **Consider adding release automation** for the Kestrel binary
 
 The core functionality should now work correctly with proper error handling and modern action versions.

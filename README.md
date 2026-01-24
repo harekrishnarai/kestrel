@@ -1,67 +1,99 @@
-# AlgoAudit - Cryptographic Algorithm Compliance Auditor
+# Kestrel — Fast, sharp crypto audits
 
-AlgoAudit is a CLI tool that audits source code and dependencies for cryptographic algorithm usage and reports compliance violations against frameworks like FIPS 140-3 and PCI DSS.
+Kestrel is a CLI that scans codebases for cryptographic algorithm usage and checks it against compliance frameworks (e.g., FIPS 140-3, PCI DSS 4.0). It produces actionable findings and standards-based artifacts (SARIF and CycloneDX CBOM) so you can enforce crypto policy in CI/CD.
 
-## Features
+## What It Does
 
-- **Multi-language support**: Go AST scanner with planned support for Python, JavaScript, Java, and more
-- **Compliance frameworks**: Built-in support for FIPS 140-3 and PCI DSS 4.0
-- **Multiple output formats**: CLI tables, JSON, SARIF (for GitHub Advanced Security), and HTML
-- **Extensible architecture**: Plugin-based scanner system
-- **Security-focused**: Built with security best practices and input validation
-- **Fast and efficient**: Optimized for large codebases
+- Detects cryptographic algorithm usage in source code (Go AST + Semgrep)
+- Flags violations against compliance frameworks (FIPS 140-3, PCI DSS 4.0)
+- Generates reports in multiple formats (table, JSON, HTML, PDF, SARIF, CBOM)
+- Audits existing CBOMs against the same compliance rules
+
+## Key Features
+
+- **Standards-based outputs**: SARIF 2.1.0 and CycloneDX 1.6 CBOM
+- **Multi-language scanning**: Go AST now, Semgrep for Python/JS/TS/Java/C/C++ and more
+- **Compliance-first**: Rule-driven enforcement with clear remediation guidance
+- **CI/CD friendly**: Easy automation and SARIF integration
 
 ## Installation
 
 ### From Source
 
 ```bash
-git clone https://github.com/harekrishnarai/crypto-algo-auditor.git
-cd crypto-algo-auditor
-go build -o bin/algoaudit ./cmd/algoaudit
+git clone https://github.com/harekrishnarai/kestrel.git
+cd kestrel
+go build -o bin/kestrel ./cmd/kestrel
 ```
 
 ### Using Go Install
 
 ```bash
-go install github.com/harekrishnarai/crypto-algo-auditor/cmd/algoaudit@latest
+go install github.com/harekrishnarai/kestrel/cmd/kestrel@latest
 ```
 
 ## Quick Start
 
-### Basic Usage
-
 ```bash
 # Scan current directory
-algoaudit scan
+kestrel scan
 
-# Scan specific file or directory
-algoaudit scan --path /path/to/code
+# Scan a specific path
+kestrel scan --path /path/to/code
 
 # Scan with verbose output
-algoaudit scan --path examples/ --verbose
+kestrel scan --path examples/ --verbose
 
 # Check against multiple frameworks
-algoaudit scan --frameworks fips_140_3,pci_dss_4
+kestrel scan --frameworks fips_140_3,pci_dss_4
 ```
 
-### Output Formats
+## Output Formats
 
 ```bash
 # JSON output
-algoaudit scan --json --output results.json
+kestrel scan --json --output results.json
 
-# SARIF output (for GitHub Advanced Security)
-algoaudit scan --sarif --output results.sarif
+# SARIF output (GitHub Advanced Security)
+kestrel scan --sarif --output results.sarif
 
 # HTML report
-algoaudit scan --html --output report.html
+kestrel scan --html --output report.html
+
+# CycloneDX CBOM report
+kestrel scan --cbom --output cbom.json
+```
+
+Notes:
+- JSON output deduplicates findings by algorithm and source location.
+- CBOM output uses CycloneDX 1.6 and SARIF output uses SARIF 2.1.0.
+
+## CBOM Auditing
+
+```bash
+# Audit a CycloneDX CBOM against compliance frameworks
+kestrel cbom-audit --input cbom.json --frameworks fips_140_3,pci_dss_4
+
+# Disable schema validation (defaults to true)
+kestrel cbom-audit --input cbom.json --schema-validate=false
+```
+
+Schema validation uses the CycloneDX JSON schema via `sbom-validator`.
+
+## Semgrep Controls
+
+```bash
+# Disable Semgrep scanning
+kestrel scan --no-semgrep
+
+# Run only Semgrep scanning
+kestrel scan --semgrep-only
 ```
 
 ## Example Output
 
 ```
-AlgoAudit Report - 2025-08-20T03:28:37Z
+Kestrel Report - 2025-08-20T03:28:37Z
 =================================
 
 SUMMARY
@@ -96,12 +128,12 @@ RECOMMENDATIONS
 ## Supported Frameworks
 
 ### FIPS 140-3
-- **Status**: ✅ Implemented
+- **Status**: Implemented
 - **Algorithms**: MD5, SHA-1, SHA-2, SHA-3, DES, 3DES, AES, RSA, ECDSA, and more
 - **Categories**: Forbidden, Deprecated, Allowed
 
 ### PCI DSS 4.0
-- **Status**: ✅ Implemented  
+- **Status**: Implemented
 - **Focus**: Payment card data protection
 - **Stricter requirements**: More algorithms marked as forbidden
 
@@ -113,34 +145,13 @@ RECOMMENDATIONS
 ## Supported Languages
 
 ### Current Support
-- **Go**: ✅ Full AST-based scanning
+- **Go**: Full AST-based scanning
   - Import detection
   - Function call analysis
   - Type usage detection
 
-### Planned Support
-- **Python**: 🚧 Semgrep integration
-- **JavaScript/TypeScript**: 🚧 Semgrep integration
-- **Java**: 🚧 Semgrep integration
-- **C/C++**: 🚧 Semgrep integration
-
-## Architecture
-
-```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   CLI Layer     │───▶│  Audit Engine    │───▶│ Report Generator│
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-                                │
-                       ┌────────┴────────┐
-                       │                 │
-                ┌──────▼──────┐   ┌──────▼──────┐
-                │  Scanners   │   │ Compliance  │
-                │             │   │   Engine    │
-                │ • Go AST    │   │             │
-                │ • Semgrep   │   │ • FIPS      │
-                │ • Deps      │   │ • PCI DSS   │
-                └─────────────┘   └─────────────┘
-```
+### Semgrep Coverage
+- Python, JavaScript/TypeScript, Java, C/C++, and more
 
 ## Configuration
 
@@ -169,13 +180,6 @@ goConfig := &scanner.GoASTConfig{
     IncludeTests:  false,
     ExcludeVendor: true,
 }
-
-// Dependency Scanner  
-depConfig := &scanner.DependencyConfig{
-    UseOSV:  true,
-    UseSyft: false,
-    Timeout: time.Minute * 3,
-}
 ```
 
 ## CI/CD Integration
@@ -194,110 +198,15 @@ jobs:
     - uses: actions/setup-go@v3
       with:
         go-version: '1.21'
-    
-    - name: Install AlgoAudit
-      run: go install github.com/harekrishnarai/crypto-algo-auditor/cmd/algoaudit@latest
-    
-    - name: Run Crypto Audit
-      run: algoaudit scan --sarif --output results.sarif
-    
+
+    - name: Install Kestrel
+      run: go install github.com/harekrishnarai/kestrel/cmd/kestrel@latest
+
+    - name: Run Kestrel
+      run: kestrel scan --path . --sarif --output results.sarif
+
     - name: Upload SARIF
       uses: github/codeql-action/upload-sarif@v2
       with:
         sarif_file: results.sarif
 ```
-
-### GitLab CI
-
-```yaml
-crypto_audit:
-  stage: security
-  script:
-    - go install github.com/harekrishnarai/crypto-algo-auditor/cmd/algoaudit@latest
-    - algoaudit scan --json --output crypto-audit.json
-  artifacts:
-    reports:
-      security: crypto-audit.json
-```
-
-## Development
-
-### Building from Source
-
-```bash
-git clone https://github.com/harekrishnarai/crypto-algo-auditor.git
-cd crypto-algo-auditor
-go mod download
-go build -o bin/algoaudit ./cmd/algoaudit
-```
-
-### Running Tests
-
-```bash
-go test ./...
-```
-
-### Adding New Scanners
-
-Implement the `Scanner` interface:
-
-```go
-type Scanner interface {
-    Name() string
-    Scan(ctx context.Context, target string) (*ScanResult, error)
-    SupportsPath(path string) bool
-    Configure(config map[string]interface{}) error
-}
-```
-
-### Adding New Frameworks
-
-Create a YAML file in the `rules/` directory following the existing format.
-
-## Security Considerations
-
-- **Input validation**: All file paths are validated against path traversal attacks
-- **Memory limits**: File size limits prevent DoS attacks
-- **Sandboxed execution**: External tools run with timeouts and resource limits
-- **Secure defaults**: Conservative security settings by default
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Implement your changes with tests
-4. Ensure all tests pass
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- NIST for FIPS 140-3 standards
-- PCI Security Standards Council for PCI DSS
-- Go team for excellent AST tools
-- Semgrep team for multi-language analysis
-
-## Roadmap
-
-### Phase 1 (Current)
-- ✅ Go AST scanner
-- ✅ FIPS 140-3 compliance
-- ✅ PCI DSS 4.0 compliance
-- ✅ CLI interface
-- ✅ Multiple output formats
-
-### Phase 2 (Next)
-- 🚧 Semgrep integration
-- 🚧 Dependency scanning (OSV, Syft)
-- 🚧 Python language support
-- 🚧 JavaScript/TypeScript support
-
-### Phase 3 (Future)
-- 📋 Web dashboard
-- 📋 REST API
-- 📋 Database integration
-- 📋 Custom rule editor
-- 📋 Historical tracking

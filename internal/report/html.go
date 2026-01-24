@@ -30,7 +30,7 @@ type HTMLConfig struct {
 // NewHTMLReporter creates a new HTML reporter
 func NewHTMLReporter(config HTMLConfig) *HTMLReporter {
 	if config.Title == "" {
-		config.Title = "AlgoAudit Security Report"
+		config.Title = "Kestrel Security Report"
 	}
 	if config.Theme == "" {
 		config.Theme = "light"

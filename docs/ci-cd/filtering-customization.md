@@ -1,6 +1,6 @@
 # Report Filtering and Customization Guide
 
-This guide covers advanced features for filtering, customizing, and configuring AlgoAudit reports to meet specific organizational needs.
+This guide covers advanced features for filtering, customizing, and configuring Kestrel reports to meet specific organizational needs.
 
 ## Table of Contents
 
@@ -19,13 +19,13 @@ Filter findings by severity level to focus on critical issues:
 
 ```bash
 # Show only critical and high severity findings
-algoaudit scan --path . --min-severity high --html --output critical-issues.html
+kestrel scan --path . --min-severity high --html --output critical-issues.html
 
 # Show only critical findings
-algoaudit scan --path . --min-severity critical --json --output critical.json
+kestrel scan --path . --min-severity critical --json --output critical.json
 
 # Include all findings (default)
-algoaudit scan --path . --min-severity info --html --output complete-report.html
+kestrel scan --path . --min-severity info --html --output complete-report.html
 ```
 
 ### Framework Filtering
@@ -34,13 +34,13 @@ Select specific compliance frameworks:
 
 ```bash
 # Single framework
-algoaudit scan --path . --frameworks fips_140_3 --html --output fips-report.html
+kestrel scan --path . --frameworks fips_140_3 --html --output fips-report.html
 
 # Multiple frameworks
-algoaudit scan --path . --frameworks fips_140_3,pci_dss_4 --html --output compliance-report.html
+kestrel scan --path . --frameworks fips_140_3,pci_dss_4 --html --output compliance-report.html
 
 # All available frameworks (default)
-algoaudit scan --path . --html --output full-compliance.html
+kestrel scan --path . --html --output full-compliance.html
 ```
 
 ### File Type Filtering
@@ -49,16 +49,16 @@ Focus on specific programming languages:
 
 ```bash
 # Go files only
-algoaudit scan --path . --include "*.go" --html --output go-security.html
+kestrel scan --path . --include "*.go" --html --output go-security.html
 
 # Python files only
-algoaudit scan --path . --include "*.py" --html --output python-security.html
+kestrel scan --path . --include "*.py" --html --output python-security.html
 
 # Multiple file types
-algoaudit scan --path . --include "*.go,*.py,*.js" --html --output multi-lang.html
+kestrel scan --path . --include "*.go,*.py,*.js" --html --output multi-lang.html
 
 # Exclude test files
-algoaudit scan --path . --exclude "*_test.go,*test*.py" --html --output production-only.html
+kestrel scan --path . --exclude "*_test.go,*test*.py" --html --output production-only.html
 ```
 
 ### Rule Filtering
@@ -67,13 +67,13 @@ Include or exclude specific security rules:
 
 ```bash
 # Include only specific rules
-algoaudit scan --path . --include-rules "weak-crypto,insecure-random" --html --output specific-rules.html
+kestrel scan --path . --include-rules "weak-crypto,insecure-random" --html --output specific-rules.html
 
 # Exclude specific rules
-algoaudit scan --path . --exclude-rules "deprecated-api" --html --output filtered-rules.html
+kestrel scan --path . --exclude-rules "deprecated-api" --html --output filtered-rules.html
 
 # Use custom rule configuration
-algoaudit scan --path . --rules-config custom-rules.yaml --html --output custom-report.html
+kestrel scan --path . --rules-config custom-rules.yaml --html --output custom-report.html
 ```
 
 ## HTML Customization
@@ -84,16 +84,16 @@ Choose from predefined themes or create custom ones:
 
 ```bash
 # Light theme (default)
-algoaudit scan --path . --html --html-theme light --output light-report.html
+kestrel scan --path . --html --html-theme light --output light-report.html
 
 # Dark theme
-algoaudit scan --path . --html --html-theme dark --output dark-report.html
+kestrel scan --path . --html --html-theme dark --output dark-report.html
 
 # Corporate theme
-algoaudit scan --path . --html --html-theme corporate --output corp-report.html
+kestrel scan --path . --html --html-theme corporate --output corp-report.html
 
 # Custom theme with CSS file
-algoaudit scan --path . --html --html-theme custom --html-css custom-theme.css --output branded-report.html
+kestrel scan --path . --html --html-theme custom --html-css custom-theme.css --output branded-report.html
 ```
 
 ### Chart Configuration
@@ -102,16 +102,16 @@ Control chart types and data visualization:
 
 ```bash
 # Enable all charts (default when --html-charts is used)
-algoaudit scan --path . --html --html-charts --output charts-report.html
+kestrel scan --path . --html --html-charts --output charts-report.html
 
 # Specific chart types
-algoaudit scan --path . --html --html-charts "severity,compliance,trends" --output selected-charts.html
+kestrel scan --path . --html --html-charts "severity,compliance,trends" --output selected-charts.html
 
 # Disable charts for minimal report
-algoaudit scan --path . --html --output minimal-report.html
+kestrel scan --path . --html --output minimal-report.html
 
 # Custom chart colors
-algoaudit scan --path . --html --html-charts --html-chart-colors "critical:#e74c3c,high:#f39c12,medium:#f1c40f,low:#2ecc71" --output colored-charts.html
+kestrel scan --path . --html --html-charts --html-chart-colors "critical:#e74c3c,high:#f39c12,medium:#f1c40f,low:#2ecc71" --output colored-charts.html
 ```
 
 ### Report Metadata
@@ -120,14 +120,14 @@ Customize report headers and metadata:
 
 ```bash
 # Add custom title and description
-algoaudit scan --path . --html \
+kestrel scan --path . --html \
   --report-title "MyProject Security Audit" \
   --report-description "Quarterly cryptographic compliance review" \
   --report-version "Q1-2024" \
   --output quarterly-report.html
 
 # Add custom logo and branding
-algoaudit scan --path . --html \
+kestrel scan --path . --html \
   --report-logo "https://company.com/logo.png" \
   --report-footer "© 2024 Company Security Team" \
   --output branded-report.html
@@ -139,7 +139,7 @@ algoaudit scan --path . --html \
 
 Create a configuration file for consistent settings:
 
-**algoaudit.yaml**
+**kestrel.yaml**
 ```yaml
 # Global configuration
 global:
@@ -201,10 +201,10 @@ Use the configuration file:
 
 ```bash
 # Use config file
-algoaudit scan --config algoaudit.yaml --path . --html --output configured-report.html
+kestrel scan --config kestrel.yaml --path . --html --output configured-report.html
 
 # Override specific options
-algoaudit scan --config algoaudit.yaml --path . --html-theme dark --output dark-configured.html
+kestrel scan --config kestrel.yaml --path . --html-theme dark --output dark-configured.html
 ```
 
 ### Environment Variables
@@ -213,14 +213,14 @@ Configure using environment variables:
 
 ```bash
 # Set environment variables
-export ALGOAUDIT_FRAMEWORKS="fips_140_3,pci_dss_4"
-export ALGOAUDIT_MIN_SEVERITY="high"
-export ALGOAUDIT_HTML_THEME="dark"
-export ALGOAUDIT_FAIL_ON_CRITICAL="true"
-export ALGOAUDIT_REPORT_TITLE="Production Security Audit"
+export KESTREL_FRAMEWORKS="fips_140_3,pci_dss_4"
+export KESTREL_MIN_SEVERITY="high"
+export KESTREL_HTML_THEME="dark"
+export KESTREL_FAIL_ON_CRITICAL="true"
+export KESTREL_REPORT_TITLE="Production Security Audit"
 
 # Run with environment configuration
-algoaudit scan --path . --html --output env-configured.html
+kestrel scan --path . --html --output env-configured.html
 ```
 
 ## Custom Rules
@@ -322,13 +322,13 @@ compliance_levels:
 
 ```bash
 # Load custom rules and framework
-algoaudit scan --path . \
+kestrel scan --path . \
   --rules-config custom-crypto-rules.yaml \
   --frameworks company_policy \
   --html --output company-compliance.html
 
 # Combine custom and standard frameworks
-algoaudit scan --path . \
+kestrel scan --path . \
   --rules-config custom-crypto-rules.yaml \
   --frameworks fips_140_3,company_policy \
   --html --output comprehensive-audit.html
@@ -342,22 +342,22 @@ Generate professional PDF reports with customizable layouts:
 
 ```bash
 # Basic PDF report
-algoaudit scan --path . --pdf --output security-report.pdf
+kestrel scan --path . --pdf --output security-report.pdf
 
 # Customized PDF with branding
-algoaudit scan --path . --pdf --output quarterly-report.pdf \
+kestrel scan --path . --pdf --output quarterly-report.pdf \
   --pdf-title "Q1 2024 Security Assessment" \
   --pdf-description "Comprehensive Cryptographic Compliance Review" \
   --pdf-company "ACME Corporation Security Team"
 
 # Landscape orientation for wide tables
-algoaudit scan --path . --pdf --output landscape-report.pdf \
+kestrel scan --path . --pdf --output landscape-report.pdf \
   --pdf-orientation L \
   --pdf-page-size Letter \
   --pdf-theme corporate
 
 # Executive summary PDF
-algoaudit scan --path . --pdf --output executive-summary.pdf \
+kestrel scan --path . --pdf --output executive-summary.pdf \
   --pdf-title "Executive Security Summary" \
   --pdf-company "Board of Directors" \
   --pdf-theme professional \
@@ -378,16 +378,16 @@ Customize JSON output structure:
 
 ```bash
 # Detailed JSON with full context
-algoaudit scan --path . --json --json-detailed --output detailed.json
+kestrel scan --path . --json --json-detailed --output detailed.json
 
 # Minimal JSON for API consumption
-algoaudit scan --path . --json --json-minimal --output minimal.json
+kestrel scan --path . --json --json-minimal --output minimal.json
 
 # JSON with embedded fixes
-algoaudit scan --path . --json --json-include-fixes --output with-fixes.json
+kestrel scan --path . --json --json-include-fixes --output with-fixes.json
 
 # Pretty-printed JSON
-algoaudit scan --path . --json --json-pretty --output pretty.json
+kestrel scan --path . --json --json-pretty --output pretty.json
 ```
 
 ### SARIF Format Options
@@ -396,16 +396,16 @@ Configure SARIF output for security platforms:
 
 ```bash
 # Standard SARIF 2.1.0
-algoaudit scan --path . --sarif --output results.sarif
+kestrel scan --path . --sarif --output results.sarif
 
 # SARIF with custom tool info
-algoaudit scan --path . --sarif \
+kestrel scan --path . --sarif \
   --sarif-tool-name "ACME Security Scanner" \
   --sarif-tool-version "1.0.0" \
   --output custom-tool.sarif
 
 # SARIF with GitHub integration metadata
-algoaudit scan --path . --sarif --sarif-github-actions --output github.sarif
+kestrel scan --path . --sarif --sarif-github-actions --output github.sarif
 ```
 
 ### Table Format Options
@@ -414,16 +414,16 @@ Customize console table output:
 
 ```bash
 # Compact table format
-algoaudit scan --path . --table --table-compact
+kestrel scan --path . --table --table-compact
 
 # Wide table with full details
-algoaudit scan --path . --table --table-wide
+kestrel scan --path . --table --table-wide
 
 # CSV format for spreadsheet import
-algoaudit scan --path . --csv --output findings.csv
+kestrel scan --path . --csv --output findings.csv
 
 # Markdown table format
-algoaudit scan --path . --markdown --output findings.md
+kestrel scan --path . --markdown --output findings.md
 ```
 
 ## Advanced Examples
@@ -434,14 +434,14 @@ Generate different reports for different environments:
 
 ```bash
 # Development environment (all findings)
-algoaudit scan --path . \
+kestrel scan --path . \
   --config dev-config.yaml \
   --html --html-theme light \
   --report-title "Development Security Scan" \
   --output dev-security.html
 
 # Staging environment (medium and above)
-algoaudit scan --path . \
+kestrel scan --path . \
   --config staging-config.yaml \
   --min-severity medium \
   --html --html-theme corporate \
@@ -449,7 +449,7 @@ algoaudit scan --path . \
   --output staging-security.html
 
 # Production environment (high and critical only)
-algoaudit scan --path . \
+kestrel scan --path . \
   --config prod-config.yaml \
   --min-severity high \
   --html --html-theme dark \
@@ -464,7 +464,7 @@ Generate framework-specific compliance reports:
 
 ```bash
 # FIPS 140-3 compliance report
-algoaudit scan --path . \
+kestrel scan --path . \
   --frameworks fips_140_3 \
   --html --html-charts \
   --report-title "FIPS 140-3 Compliance Report" \
@@ -472,7 +472,7 @@ algoaudit scan --path . \
   --output fips-compliance.html
 
 # PCI DSS compliance report
-algoaudit scan --path . \
+kestrel scan --path . \
   --frameworks pci_dss_4 \
   --html --html-charts \
   --report-title "PCI DSS 4.0 Compliance Report" \
@@ -480,7 +480,7 @@ algoaudit scan --path . \
   --output pci-compliance.html
 
 # Combined compliance dashboard
-algoaudit scan --path . \
+kestrel scan --path . \
   --frameworks fips_140_3,pci_dss_4 \
   --html --html-charts \
   --report-title "Multi-Framework Compliance Dashboard" \
@@ -493,7 +493,7 @@ Create high-level reports for management:
 
 ```bash
 # Executive summary with trends
-algoaudit scan --path . \
+kestrel scan --path . \
   --html --html-charts "compliance,trends" \
   --report-title "Q1 2024 Security Executive Summary" \
   --report-description "High-level cryptographic security posture" \
@@ -502,7 +502,7 @@ algoaudit scan --path . \
   --output executive-summary.html
 
 # Board-ready compliance report
-algoaudit scan --path . \
+kestrel scan --path . \
   --html --html-charts "compliance" \
   --report-title "Annual Security Compliance Report" \
   --report-description "Board of Directors Security Review" \
@@ -523,7 +523,7 @@ DATE=$(date +%Y%m%d)
 TIME=$(date +%H%M)
 
 # Daily security scan
-algoaudit scan --path /app \
+kestrel scan --path /app \
   --config monitoring-config.yaml \
   --html --html-charts \
   --report-title "Daily Security Scan - $DATE" \
@@ -531,7 +531,7 @@ algoaudit scan --path /app \
 
 # Weekly trend report
 if [ $(date +%u) -eq 1 ]; then  # Monday
-  algoaudit scan --path /app \
+  kestrel scan --path /app \
     --html --html-charts "trends,compliance" \
     --report-title "Weekly Security Trends" \
     --output reports/weekly-$(date +%Y%U).html
@@ -539,7 +539,7 @@ fi
 
 # Monthly compliance report
 if [ $(date +%d) -eq 1 ]; then  # First of month
-  algoaudit scan --path /app \
+  kestrel scan --path /app \
     --frameworks fips_140_3,pci_dss_4 \
     --html --html-charts \
     --report-title "Monthly Compliance Report - $(date +%B\ %Y)" \

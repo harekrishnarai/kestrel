@@ -1,4 +1,4 @@
-Generate Go code for a scalable and secure CLI tool called "AlgoAudit" 
+Generate Go code for a scalable and secure CLI tool called "Kestrel" 
 that audits source code and dependencies across multiple languages 
 for cryptographic algorithm usage and reports compliance violations.
 
@@ -47,7 +47,7 @@ for cryptographic algorithm usage and reports compliance violations.
 7. CLI:
    - Use Cobra CLI framework.
    - Commands:
-     - `algoaudit scan --path ./project --frameworks fips_140_3,pci_dss_4`
+     - `kestrel scan --path ./project --frameworks fips_140_3,pci_dss_4`
      - Flags for output formats: --json, --sarif, --html
    - Input validation: ensure --path exists and is safe.
    - Support scanning multiple languages in the same project.
@@ -60,7 +60,7 @@ for cryptographic algorithm usage and reports compliance violations.
    - Ensure reports do not expose sensitive paths.
 
 📌 Architecture
-- cmd/algoaudit/main.go (entrypoint, cobra CLI)
+- cmd/kestrel/main.go (entrypoint, cobra CLI)
 - internal/scanner/ (Scanner interface, GoASTScanner, SemgrepScanner, DependencyScanner)
 - internal/mapper/ (Algorithm Mapper)
 - internal/compliance/ (Compliance Engine, YAML rule loader + validation)

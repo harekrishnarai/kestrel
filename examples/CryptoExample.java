@@ -1,5 +1,5 @@
 /**
- * Java cryptographic example for testing AlgoAudit
+ * Java cryptographic example for testing Kestrel
  * This file contains various crypto operations that should be flagged
  */
 

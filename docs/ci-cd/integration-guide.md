@@ -1,6 +1,6 @@
-# CI/CD Integration Guide for AlgoAudit
+# CI/CD Integration Guide for Kestrel
 
-This guide shows how to integrate AlgoAudit into various CI/CD pipelines for automated cryptographic compliance scanning.
+This guide shows how to integrate Kestrel into various CI/CD pipelines for automated cryptographic compliance scanning.
 
 ## Table of Contents
 
@@ -25,11 +25,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Run AlgoAudit
+    - name: Run Kestrel
       run: |
-        curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-        chmod +x algoaudit
-        ./algoaudit scan --path . --sarif --output results.sarif
+        curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+        chmod +x kestrel
+        ./kestrel scan --path . --sarif --output results.sarif
     - name: Upload SARIF
       uses: github/codeql-action/upload-sarif@v2
       with:
@@ -56,11 +56,11 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     
-    - name: Setup AlgoAudit
+    - name: Setup Kestrel
       run: |
-        wget https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64
-        chmod +x algoaudit-linux-amd64
-        sudo mv algoaudit-linux-amd64 /usr/local/bin/algoaudit
+        wget https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64
+        chmod +x kestrel-linux-amd64
+        sudo mv kestrel-linux-amd64 /usr/local/bin/kestrel
         
     - name: Install Semgrep for multi-language support
       run: python3 -m pip install semgrep
@@ -68,13 +68,13 @@ jobs:
     - name: Run Security Scan
       run: |
         mkdir -p reports
-        algoaudit scan \
+        kestrel scan \
           --path . \
           --frameworks fips_140_3,pci_dss_4 \
           --sarif \
           --output reports/security.sarif
           
-        algoaudit scan \
+        kestrel scan \
           --path . \
           --frameworks fips_140_3,pci_dss_4 \
           --html \
@@ -82,7 +82,7 @@ jobs:
           --html-charts \
           --html-theme light
           
-        algoaudit scan \
+        kestrel scan \
           --path . \
           --frameworks fips_140_3,pci_dss_4 \
           --pdf \
@@ -103,7 +103,7 @@ jobs:
         
     - name: Fail on Critical Issues
       run: |
-        if algoaudit scan --path . --json | jq -r '.summary.critical' | grep -q -v '^0$'; then
+        if kestrel scan --path . --json | jq -r '.summary.critical' | grep -q -v '^0$'; then
           echo "Critical security issues found!"
           exit 1
         fi
@@ -123,11 +123,11 @@ crypto_audit:
   before_script:
     - apt-get update && apt-get install -y curl python3 python3-pip
     - python3 -m pip install semgrep
-    - curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-    - chmod +x algoaudit
+    - curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+    - chmod +x kestrel
   script:
-    - ./algoaudit scan --path . --json --output crypto-audit.json
-    - ./algoaudit scan --path . --sarif --output crypto-audit.sarif
+    - ./kestrel scan --path . --json --output crypto-audit.json
+    - ./kestrel scan --path . --sarif --output crypto-audit.sarif
   artifacts:
     reports:
       sast: crypto-audit.sarif
@@ -146,11 +146,11 @@ crypto_audit_html:
   before_script:
     - apt-get update && apt-get install -y curl python3 python3-pip
     - python3 -m pip install semgrep
-    - curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-    - chmod +x algoaudit
+    - curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+    - chmod +x kestrel
   script:
     - mkdir public
-    - ./algoaudit scan --path . --html --output public/security-report.html --html-charts
+    - ./kestrel scan --path . --html --output public/security-report.html --html-charts
   artifacts:
     paths:
       - public/
@@ -168,17 +168,17 @@ pipeline {
     agent any
     
     environment {
-        ALGOAUDIT_VERSION = 'latest'
+        KESTREL_VERSION = 'latest'
     }
     
     stages {
         stage('Setup') {
             steps {
                 script {
-                    // Download AlgoAudit
+                    // Download Kestrel
                     sh '''
-                        curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-                        chmod +x algoaudit
+                        curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+                        chmod +x kestrel
                     '''
                     
                     // Install Semgrep
@@ -190,16 +190,16 @@ pipeline {
         stage('Security Scan') {
             steps {
                 script {
-                    // Run AlgoAudit scan
+                    // Run Kestrel scan
                     sh '''
                         mkdir -p reports
-                        ./algoaudit scan \
+                        ./kestrel scan \
                             --path . \
                             --frameworks fips_140_3,pci_dss_4 \
                             --json \
                             --output reports/crypto-audit.json
                             
-                        ./algoaudit scan \
+                        ./kestrel scan \
                             --path . \
                             --frameworks fips_140_3,pci_dss_4 \
                             --html \
@@ -284,14 +284,14 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  algoauditVersion: 'latest'
+  kestrelVersion: 'latest'
 
 stages:
 - stage: SecurityScan
   displayName: 'Cryptographic Security Scan'
   jobs:
-  - job: AlgoAudit
-    displayName: 'Run AlgoAudit'
+  - job: Kestrel
+    displayName: 'Run Kestrel'
     steps:
     - task: UsePythonVersion@0
       inputs:
@@ -299,25 +299,25 @@ stages:
         
     - script: |
         python -m pip install --upgrade pip semgrep
-        curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-        chmod +x algoaudit
+        curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+        chmod +x kestrel
       displayName: 'Setup Tools'
       
     - script: |
         mkdir -p $(Build.ArtifactStagingDirectory)/reports
-        ./algoaudit scan \
+        ./kestrel scan \
           --path . \
           --frameworks fips_140_3,pci_dss_4 \
           --sarif \
-          --output $(Build.ArtifactStagingDirectory)/reports/algoaudit.sarif
+          --output $(Build.ArtifactStagingDirectory)/reports/kestrel.sarif
           
-        ./algoaudit scan \
+        ./kestrel scan \
           --path . \
           --frameworks fips_140_3,pci_dss_4 \
           --json \
-          --output $(Build.ArtifactStagingDirectory)/reports/algoaudit.json
+          --output $(Build.ArtifactStagingDirectory)/reports/kestrel.json
           
-        ./algoaudit scan \
+        ./kestrel scan \
           --path . \
           --frameworks fips_140_3,pci_dss_4 \
           --html \
@@ -332,7 +332,7 @@ stages:
       displayName: 'Publish Security Reports'
       
     - script: |
-        CRITICAL=$(cat $(Build.ArtifactStagingDirectory)/reports/algoaudit.json | jq -r '.summary.critical // 0')
+        CRITICAL=$(cat $(Build.ArtifactStagingDirectory)/reports/kestrel.json | jq -r '.summary.critical // 0')
         if [ "$CRITICAL" -gt "0" ]; then
           echo "##vso[task.logissue type=error]Critical security violations found: $CRITICAL"
           exit 1
@@ -361,20 +361,20 @@ jobs:
           name: Install dependencies
           command: |
             pip install semgrep
-            curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-            chmod +x algoaudit
+            curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+            chmod +x kestrel
             
       - run:
-          name: Run AlgoAudit scan
+          name: Run Kestrel scan
           command: |
             mkdir -p reports
-            ./algoaudit scan \
+            ./kestrel scan \
               --path . \
               --frameworks fips_140_3,pci_dss_4 \
               --json \
               --output reports/crypto-audit.json
               
-            ./algoaudit scan \
+            ./kestrel scan \
               --path . \
               --frameworks fips_140_3,pci_dss_4 \
               --html \
@@ -420,9 +420,9 @@ RUN apt-get update && \
 # Install Semgrep
 RUN pip install semgrep
 
-# Download AlgoAudit
-RUN curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o /usr/local/bin/algoaudit && \
-    chmod +x /usr/local/bin/algoaudit
+# Download Kestrel
+RUN curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o /usr/local/bin/kestrel && \
+    chmod +x /usr/local/bin/kestrel
 
 # Set working directory
 WORKDIR /workspace
@@ -446,7 +446,7 @@ OUTPUT_FORMAT=${OUTPUT_FORMAT:-"json"}
 FRAMEWORKS=${FRAMEWORKS:-"fips_140_3"}
 OUTPUT_FILE=${OUTPUT_FILE:-""}
 
-echo "AlgoAudit Docker Scanner"
+echo "Kestrel Docker Scanner"
 echo "Scan Path: $SCAN_PATH"
 echo "Output Format: $OUTPUT_FORMAT"
 echo "Frameworks: $FRAMEWORKS"
@@ -455,20 +455,20 @@ echo "Frameworks: $FRAMEWORKS"
 mkdir -p /workspace/reports
 
 # Build command
-CMD="algoaudit scan --path $SCAN_PATH --frameworks $FRAMEWORKS"
+CMD="kestrel scan --path $SCAN_PATH --frameworks $FRAMEWORKS"
 
 case $OUTPUT_FORMAT in
     "json")
         CMD="$CMD --json"
-        OUTPUT_FILE=${OUTPUT_FILE:-"reports/algoaudit.json"}
+        OUTPUT_FILE=${OUTPUT_FILE:-"reports/kestrel.json"}
         ;;
     "sarif")
         CMD="$CMD --sarif"
-        OUTPUT_FILE=${OUTPUT_FILE:-"reports/algoaudit.sarif"}
+        OUTPUT_FILE=${OUTPUT_FILE:-"reports/kestrel.sarif"}
         ;;
     "html")
         CMD="$CMD --html --html-charts"
-        OUTPUT_FILE=${OUTPUT_FILE:-"reports/algoaudit.html"}
+        OUTPUT_FILE=${OUTPUT_FILE:-"reports/kestrel.html"}
         ;;
     *)
         # Default table format to stdout
@@ -492,31 +492,31 @@ fi
 
 ```bash
 # Basic scan
-docker run --rm -v $(pwd):/workspace algoaudit:latest
+docker run --rm -v $(pwd):/workspace kestrel:latest
 
 # JSON output
-docker run --rm -v $(pwd):/workspace -e OUTPUT_FORMAT=json algoaudit:latest
+docker run --rm -v $(pwd):/workspace -e OUTPUT_FORMAT=json kestrel:latest
 
 # HTML report with custom path
 docker run --rm -v $(pwd):/workspace \
   -e OUTPUT_FORMAT=html \
   -e SCAN_PATH=src/ \
   -e FRAMEWORKS=fips_140_3,pci_dss_4 \
-  algoaudit:latest
+  kestrel:latest
 
 # SARIF for security platforms
 docker run --rm -v $(pwd):/workspace \
   -e OUTPUT_FORMAT=sarif \
   -e OUTPUT_FILE=security.sarif \
-  algoaudit:latest
+  kestrel:latest
 ```
 
 ## Configuration Examples
 
-### Policy Configuration (algoaudit-policy.yml)
+### Policy Configuration (kestrel-policy.yml)
 
 ```yaml
-# AlgoAudit Policy Configuration
+# Kestrel Policy Configuration
 policy:
   name: "Corporate Security Policy"
   version: "1.0"
@@ -554,19 +554,19 @@ policy:
 
 ```bash
 # Environment variables for CI/CD
-export ALGOAUDIT_FRAMEWORKS="fips_140_3,pci_dss_4"
-export ALGOAUDIT_FAIL_ON_CRITICAL="true"
-export ALGOAUDIT_FAIL_ON_HIGH="false"
-export ALGOAUDIT_OUTPUT_FORMAT="sarif"
-export ALGOAUDIT_HTML_THEME="dark"
-export ALGOAUDIT_VERBOSE="true"
+export KESTREL_FRAMEWORKS="fips_140_3,pci_dss_4"
+export KESTREL_FAIL_ON_CRITICAL="true"
+export KESTREL_FAIL_ON_HIGH="false"
+export KESTREL_OUTPUT_FORMAT="sarif"
+export KESTREL_HTML_THEME="dark"
+export KESTREL_VERBOSE="true"
 ```
 
 ## Best Practices
 
 ### 1. Pipeline Integration
 
-- **Early Stage**: Run AlgoAudit in early CI stages to catch issues quickly
+- **Early Stage**: Run Kestrel in early CI stages to catch issues quickly
 - **Parallel Execution**: Run alongside other security tools for comprehensive coverage
 - **Fail Fast**: Configure critical violations to fail the pipeline immediately
 
@@ -584,7 +584,7 @@ export ALGOAUDIT_VERBOSE="true"
 
 ### 4. Performance Optimization
 
-- **Caching**: Cache AlgoAudit binary and Semgrep rules
+- **Caching**: Cache Kestrel binary and Semgrep rules
 - **Incremental Scanning**: Only scan changed files in large repositories
 - **Parallel Jobs**: Use matrix builds for multi-language projects
 
@@ -607,19 +607,19 @@ export ALGOAUDIT_VERBOSE="true"
 2. **Permission Errors**
    ```bash
    # Ensure executable permissions
-   chmod +x algoaudit
+   chmod +x kestrel
    ```
 
 3. **Memory Issues with Large Repositories**
    ```bash
    # Limit memory usage
-   algoaudit scan --path . --semgrep-max-memory 2GB
+   kestrel scan --path . --semgrep-max-memory 2GB
    ```
 
 4. **Network Connectivity**
    ```bash
    # Pre-download in container builds
-   RUN curl -L https://github.com/.../algoaudit-linux-amd64 -o algoaudit
+   RUN curl -L https://github.com/.../kestrel-linux-amd64 -o kestrel
    ```
 
 For more advanced configurations and enterprise features, see the [Enterprise Integration Guide](enterprise-integration.md).

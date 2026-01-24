@@ -23,14 +23,14 @@ This document provides practical implementation examples and ready-to-use templa
 
 set -e
 
-echo "AlgoAudit Quick Security Scan"
+echo "Kestrel Quick Security Scan"
 echo "=============================="
 
-# Download AlgoAudit if not present
-if [ ! -f "./algoaudit" ]; then
-    echo "Downloading AlgoAudit..."
-    curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-    chmod +x algoaudit
+# Download Kestrel if not present
+if [ ! -f "./kestrel" ]; then
+    echo "Downloading Kestrel..."
+    curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+    chmod +x kestrel
 fi
 
 # Install Semgrep if not present
@@ -41,7 +41,7 @@ fi
 
 # Run basic scan
 echo "Running security scan..."
-./algoaudit scan --path . --frameworks fips_140_3 --html --output security-report.html
+./kestrel scan --path . --frameworks fips_140_3 --html --output security-report.html
 
 echo "Scan completed! Report saved to: security-report.html"
 echo "Open the report: firefox security-report.html"
@@ -56,14 +56,14 @@ echo "Open the report: firefox security-report.html"
 docker run --rm -v $(pwd):/workspace \
   -e SCAN_PATH=/workspace \
   -e OUTPUT_FORMAT=html \
-  algoaudit:latest
+  kestrel:latest
 
 # With custom frameworks
 docker run --rm -v $(pwd):/workspace \
   -e SCAN_PATH=/workspace \
   -e OUTPUT_FORMAT=html \
   -e FRAMEWORKS=fips_140_3,pci_dss_4 \
-  algoaudit:latest
+  kestrel:latest
 ```
 
 ### GitHub Actions Starter
@@ -80,12 +80,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Run AlgoAudit
+    - name: Run Kestrel
       run: |
-        curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-        chmod +x algoaudit
+        curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+        chmod +x kestrel
         python3 -m pip install semgrep
-        ./algoaudit scan --path . --sarif --output results.sarif
+        ./kestrel scan --path . --sarif --output results.sarif
     - name: Upload Results
       uses: github/codeql-action/upload-sarif@v2
       with:
@@ -134,7 +134,7 @@ notifications:
 #!/bin/bash
 # dev-scan.sh
 
-./algoaudit scan \
+./kestrel scan \
   --config dev-config.yaml \
   --path . \
   --html \
@@ -223,7 +223,7 @@ notifications:
 echo "FIPS 140-3 Cryptographic Compliance Scan"
 echo "========================================"
 
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3 \
   --min-severity medium \
@@ -234,7 +234,7 @@ echo "========================================"
   --report-description "Federal cryptographic standards compliance assessment"
 
 # Generate JSON for automation
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3 \
   --json \
@@ -262,7 +262,7 @@ fi
 echo "PCI DSS 4.0 Cryptographic Requirements Scan"
 echo "==========================================="
 
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks pci_dss_4 \
   --min-severity high \
@@ -273,7 +273,7 @@ echo "==========================================="
   --report-description "Payment Card Industry security standards compliance"
 
 # Generate SARIF for security platforms
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks pci_dss_4 \
   --sarif \
@@ -301,7 +301,7 @@ echo "SOX Cryptographic Controls Assessment"
 echo "===================================="
 
 # Scan financial modules specifically
-./algoaudit scan \
+./kestrel scan \
   --path src/financial/ \
   --frameworks sox_crypto \
   --min-severity medium \
@@ -311,7 +311,7 @@ echo "===================================="
   --report-description "Sarbanes-Oxley Act cryptographic compliance for financial data"
 
 # Generate evidence for auditors
-./algoaudit scan \
+./kestrel scan \
   --path src/financial/ \
   --frameworks sox_crypto \
   --json \
@@ -338,7 +338,7 @@ echo "Go Cryptographic Security Scan"
 echo "=============================="
 
 # Scan Go source files
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --include "*.go" \
   --exclude "*_test.go,vendor/**" \
@@ -348,7 +348,7 @@ echo "=============================="
   --report-title "Go Cryptographic Security Report"
 
 # Check for common Go crypto issues
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --include "*.go" \
   --rules-config rules/go-crypto-rules.yaml \
@@ -373,8 +373,8 @@ echo "=================================="
 # Install Python crypto analysis dependencies
 pip install cryptography safety bandit
 
-# Run AlgoAudit for crypto compliance
-./algoaudit scan \
+# Run Kestrel for crypto compliance
+./kestrel scan \
   --path . \
   --include "*.py" \
   --exclude "test_*.py,*_test.py,venv/**,__pycache__/**" \
@@ -403,8 +403,8 @@ echo "====================================="
 # Install Node.js security tools
 npm install -g audit-ci eslint-plugin-security
 
-# Run AlgoAudit for crypto compliance
-./algoaudit scan \
+# Run Kestrel for crypto compliance
+./kestrel scan \
   --path . \
   --include "*.js,*.ts,*.jsx,*.tsx" \
   --exclude "node_modules/**,dist/**,build/**" \
@@ -429,8 +429,8 @@ eslint . --ext .js,.ts --config .eslintrc-security.js -f json -o reports/eslint-
 echo "Java Cryptographic Security Scan"
 echo "==============================="
 
-# Run AlgoAudit for Java crypto compliance
-./algoaudit scan \
+# Run Kestrel for Java crypto compliance
+./kestrel scan \
   --path . \
   --include "*.java" \
   --exclude "test/**,target/**" \
@@ -460,7 +460,7 @@ echo "Banking Application Cryptographic Compliance Scan"
 echo "================================================"
 
 # Multi-framework compliance for banking
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3,pci_dss_4,sox_crypto,fed_crypto_guidelines \
   --min-severity high \
@@ -471,7 +471,7 @@ echo "================================================"
   --report-description "Comprehensive cryptographic compliance for banking operations"
 
 # Focus on payment processing modules
-./algoaudit scan \
+./kestrel scan \
   --path src/payments/ \
   --frameworks pci_dss_4 \
   --min-severity critical \
@@ -479,7 +479,7 @@ echo "================================================"
   --output reports/payment-security.json
 
 # Account management security
-./algoaudit scan \
+./kestrel scan \
   --path src/accounts/ \
   --frameworks fips_140_3,sox_crypto \
   --html \
@@ -521,7 +521,7 @@ echo "Healthcare HIPAA Cryptographic Compliance Scan"
 echo "============================================="
 
 # HIPAA requires strong encryption for PHI
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks fips_140_3,hipaa_crypto,nist_800_111 \
   --min-severity medium \
@@ -530,7 +530,7 @@ echo "============================================="
   --report-title "HIPAA Cryptographic Compliance Assessment"
 
 # Specific PHI handling modules
-./algoaudit scan \
+./kestrel scan \
   --path src/patient-data/ \
   --frameworks hipaa_crypto \
   --min-severity high \
@@ -538,7 +538,7 @@ echo "============================================="
   --output reports/phi-security.json
 
 # Database encryption compliance
-./algoaudit scan \
+./kestrel scan \
   --path src/database/ \
   --include "*.sql,*.java,*.py" \
   --frameworks fips_140_3 \
@@ -560,7 +560,7 @@ echo "E-commerce Platform Security Scan"
 echo "================================"
 
 # PCI DSS compliance for payment processing
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --frameworks pci_dss_4,fips_140_3 \
   --html \
@@ -568,7 +568,7 @@ echo "================================"
   --report-title "E-commerce Security Assessment"
 
 # Payment gateway integration scan
-./algoaudit scan \
+./kestrel scan \
   --path src/payment-gateway/ \
   --frameworks pci_dss_4 \
   --min-severity critical \
@@ -576,14 +576,14 @@ echo "================================"
   --output reports/payment-gateway-security.json
 
 # Customer data protection
-./algoaudit scan \
+./kestrel scan \
   --path src/customer/ \
   --frameworks gdpr_crypto,ccpa_crypto \
   --html \
   --output reports/customer-data-protection.html
 
 # API security assessment
-./algoaudit scan \
+./kestrel scan \
   --path src/api/ \
   --include "*.js,*.py,*.java" \
   --frameworks api_crypto_best_practices \
@@ -598,9 +598,9 @@ echo "================================"
 **troubleshooting-guide.sh**
 ```bash
 #!/bin/bash
-# AlgoAudit troubleshooting script
+# Kestrel troubleshooting script
 
-echo "AlgoAudit Troubleshooting Guide"
+echo "Kestrel Troubleshooting Guide"
 echo "=============================="
 
 # Check system requirements
@@ -618,25 +618,25 @@ else
     python3 -m pip install semgrep
 fi
 
-# Check AlgoAudit binary
-echo "3. Checking AlgoAudit binary..."
-if [ -f "./algoaudit" ]; then
-    echo "✅ AlgoAudit binary found"
-    chmod +x ./algoaudit
+# Check Kestrel binary
+echo "3. Checking Kestrel binary..."
+if [ -f "./kestrel" ]; then
+    echo "✅ Kestrel binary found"
+    chmod +x ./kestrel
 else
-    echo "❌ AlgoAudit binary not found. Downloading..."
-    curl -L https://github.com/harekrishnarai/crypto-algo-auditor/releases/latest/download/algoaudit-linux-amd64 -o algoaudit
-    chmod +x algoaudit
+    echo "❌ Kestrel binary not found. Downloading..."
+    curl -L https://github.com/harekrishnarai/kestrel/releases/latest/download/kestrel-linux-amd64 -o kestrel
+    chmod +x kestrel
 fi
 
 # Test basic functionality
 echo "4. Testing basic functionality..."
-if ./algoaudit --help > /dev/null 2>&1; then
-    echo "✅ AlgoAudit help command works"
+if ./kestrel --help > /dev/null 2>&1; then
+    echo "✅ Kestrel help command works"
 else
-    echo "❌ AlgoAudit help command failed"
+    echo "❌ Kestrel help command failed"
     echo "Debugging information:"
-    ldd ./algoaudit 2>&1 || echo "Dynamic library check failed"
+    ldd ./kestrel 2>&1 || echo "Dynamic library check failed"
 fi
 
 # Test Semgrep connectivity
@@ -653,7 +653,7 @@ echo "6. Running performance test..."
 mkdir -p test-repo
 echo 'package main; import "crypto/md5"; func main() { md5.New() }' > test-repo/test.go
 
-if timeout 30 ./algoaudit scan --path test-repo --json --output test-results.json; then
+if timeout 30 ./kestrel scan --path test-repo --json --output test-results.json; then
     echo "✅ Performance test passed"
     rm -rf test-repo test-results.json
 else
@@ -671,11 +671,11 @@ echo "Troubleshooting complete!"
 #!/bin/bash
 # Performance optimization for large repositories
 
-echo "AlgoAudit Performance Optimization"
+echo "Kestrel Performance Optimization"
 echo "================================="
 
 # Large repository scan with optimization
-./algoaudit scan \
+./kestrel scan \
   --path . \
   --parallel-workers 8 \
   --timeout 1800 \
@@ -687,11 +687,11 @@ echo "================================="
 
 # Memory usage monitoring
 echo "Memory usage during scan:"
-ps aux | grep algoaudit | head -1
+ps aux | grep kestrel | head -1
 
 # Disk space check
 echo "Temporary files cleanup:"
-find /tmp -name "*algoaudit*" -type f -delete 2>/dev/null || true
+find /tmp -name "*kestrel*" -type f -delete 2>/dev/null || true
 ```
 
 ### CI/CD Integration Debugging
@@ -715,7 +715,7 @@ curl -I https://semgrep.dev || echo "Semgrep connectivity failed"
 
 # File permissions
 echo "File permissions:"
-ls -la algoaudit 2>/dev/null || echo "AlgoAudit binary not found"
+ls -la kestrel 2>/dev/null || echo "Kestrel binary not found"
 
 # Available tools
 echo "Available tools:"
@@ -732,7 +732,7 @@ df -h .
 echo "Running minimal test scan..."
 mkdir -p ci-test
 echo "console.log('test');" > ci-test/test.js
-if ./algoaudit scan --path ci-test --json; then
+if ./kestrel scan --path ci-test --json; then
     echo "✅ Minimal scan successful"
 else
     echo "❌ Minimal scan failed"

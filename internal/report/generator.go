@@ -2,6 +2,7 @@
 package report
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -12,8 +13,11 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/harekrishnarai/crypto-algo-auditor/internal/audit"
-	"github.com/harekrishnarai/crypto-algo-auditor/internal/compliance"
+	sarif "github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/harekrishnarai/kestrel/internal/audit"
+	"github.com/harekrishnarai/kestrel/internal/cbom"
+	"github.com/harekrishnarai/kestrel/internal/compliance"
 )
 
 // Generator handles report generation in different formats
@@ -23,7 +27,7 @@ type Generator struct {
 
 // Config contains configuration for report generation
 type Config struct {
-	Format         string // "table", "json", "sarif", "html"
+	Format         string // "table", "json", "sarif", "html", "cbom"
 	OutputFile     string
 	IncludeDetails bool
 	HTMLConfig     HTMLConfig
@@ -34,7 +38,7 @@ func NewGenerator(output io.Writer) *Generator {
 	if output == nil {
 		output = os.Stdout
 	}
-	
+
 	return &Generator{
 		output: output,
 	}
@@ -47,6 +51,10 @@ func (g *Generator) GenerateReport(result *audit.Result, format string, outputFi
 	findings := g.convertToReportFindings(result)
 	violations := g.convertToComplianceViolations(result)
 
+	if format == "json" {
+		findings = dedupeReportFindings(findings)
+	}
+
 	var content string
 	var err error
 
@@ -58,6 +66,8 @@ func (g *Generator) GenerateReport(result *audit.Result, format string, outputFi
 	case "html":
 		htmlReporter := NewHTMLReporter(htmlConfig)
 		content, err = htmlReporter.GenerateHTML(summary, findings, violations)
+	case "cbom":
+		content, err = g.generateCBOM(result)
 	case "pdf":
 		return g.generatePDF(summary, findings, violations, outputFile, htmlConfig.PDFConfig)
 	default:
@@ -98,11 +108,11 @@ func (g *Generator) GenerateReport(result *audit.Result, format string, outputFi
 func (g *Generator) GenerateTable(result *audit.Result) error {
 	w := tabwriter.NewWriter(g.output, 0, 8, 1, '\t', 0)
 	defer w.Flush()
-	
+
 	// Header
-	fmt.Fprintf(w, "AlgoAudit Report - %s\n", result.Timestamp.Format(time.RFC3339))
+	fmt.Fprintf(w, "Kestrel Report - %s\n", result.Timestamp.Format(time.RFC3339))
 	fmt.Fprintf(w, "=================================\n\n")
-	
+
 	// Summary
 	fmt.Fprintf(w, "SUMMARY\n")
 	fmt.Fprintf(w, "-------\n")
@@ -114,18 +124,18 @@ func (g *Generator) GenerateTable(result *audit.Result) error {
 	fmt.Fprintf(w, "Medium:\t%d\n", result.Summary.MediumViolations)
 	fmt.Fprintf(w, "Low:\t%d\n", result.Summary.LowViolations)
 	fmt.Fprintf(w, "Duration:\t%v\n\n", result.Duration)
-	
+
 	// Violations by framework
 	for _, compResult := range result.ComplianceResults {
 		if len(compResult.Violations) == 0 {
 			continue
 		}
-		
+
 		fmt.Fprintf(w, "%s VIOLATIONS\n", strings.ToUpper(compResult.Framework))
 		fmt.Fprintf(w, "%s\n", strings.Repeat("-", len(compResult.Framework)+12))
 		fmt.Fprintf(w, "Algorithm\tSeverity\tStatus\tFile\tLine\tMessage\n")
 		fmt.Fprintf(w, "---------\t--------\t------\t----\t----\t-------\n")
-		
+
 		// Sort violations by severity and algorithm
 		violations := make([]compliance.Violation, len(compResult.Violations))
 		copy(violations, compResult.Violations)
@@ -138,22 +148,22 @@ func (g *Generator) GenerateTable(result *audit.Result) error {
 				"low":      3,
 				"info":     4,
 			}
-			
+
 			if violations[i].Severity != violations[j].Severity {
-				return severityOrder[strings.ToLower(violations[i].Severity)] < 
-					   severityOrder[strings.ToLower(violations[j].Severity)]
+				return severityOrder[strings.ToLower(violations[i].Severity)] <
+					severityOrder[strings.ToLower(violations[j].Severity)]
 			}
-			
+
 			return violations[i].Algorithm < violations[j].Algorithm
 		})
-		
+
 		for _, violation := range violations {
 			filename := filepath.Base(violation.Finding.FilePath)
 			message := violation.Message
 			if len(message) > 80 {
 				message = message[:77] + "..."
 			}
-			
+
 			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%d\t%s\n",
 				violation.Algorithm,
 				strings.ToUpper(violation.Severity),
@@ -164,24 +174,24 @@ func (g *Generator) GenerateTable(result *audit.Result) error {
 		}
 		fmt.Fprintf(w, "\n")
 	}
-	
+
 	// Recommendations
 	fmt.Fprintf(w, "RECOMMENDATIONS\n")
 	fmt.Fprintf(w, "---------------\n")
-	
+
 	// Generate recommendations based on violations
 	recommendations := g.generateRecommendations(result)
 	for _, rec := range recommendations {
 		fmt.Fprintf(w, "• %s\n", rec)
 	}
-	
+
 	return nil
 }
 
 // generateRecommendations generates security recommendations based on findings
 func (g *Generator) generateRecommendations(result *audit.Result) []string {
 	var recommendations []string
-	
+
 	// Count algorithm types
 	algorithmCount := make(map[string]int)
 	for _, compResult := range result.ComplianceResults {
@@ -189,33 +199,33 @@ func (g *Generator) generateRecommendations(result *audit.Result) []string {
 			algorithmCount[violation.Algorithm]++
 		}
 	}
-	
+
 	// Generate specific recommendations
 	if algorithmCount["MD5"] > 0 || algorithmCount["SHA1"] > 0 {
 		recommendations = append(recommendations, "Replace MD5 hash function with SHA-256 or SHA-3")
 	}
-	
+
 	if algorithmCount["SHA1"] > 0 {
 		recommendations = append(recommendations, "Migrate from SHA-1 to SHA-256 or higher for digital signatures")
 	}
-	
+
 	if algorithmCount["DES"] > 0 || algorithmCount["3DES"] > 0 {
 		recommendations = append(recommendations, "Replace DES/3DES encryption with AES-128 or higher")
 	}
-	
+
 	if algorithmCount["RC4"] > 0 {
 		recommendations = append(recommendations, "Replace RC4 stream cipher with AES in appropriate mode")
 	}
-	
+
 	if algorithmCount["AES-ECB"] > 0 {
 		recommendations = append(recommendations, "Replace AES-ECB mode with AES-GCM or AES-CBC with proper IV")
 	}
-	
+
 	// Add general recommendations
 	if result.Summary.CriticalViolations > 0 || result.Summary.HighViolations > 0 {
 		recommendations = append(recommendations, "Address critical and high severity violations immediately")
 	}
-	
+
 	return recommendations
 }
 
@@ -226,18 +236,18 @@ func (g *Generator) convertToReportSummary(result *audit.Result) ReportSummary {
 		TotalFindings:   result.Summary.TotalFindings,
 		TotalViolations: result.Summary.TotalViolations,
 		Critical:        result.Summary.CriticalViolations,
-		High:           result.Summary.HighViolations,
-		Medium:         result.Summary.MediumViolations,
-		Low:            result.Summary.LowViolations,
-		Duration:       result.Duration.String(),
-		Timestamp:      result.Timestamp,
+		High:            result.Summary.HighViolations,
+		Medium:          result.Summary.MediumViolations,
+		Low:             result.Summary.LowViolations,
+		Duration:        result.Duration.String(),
+		Timestamp:       result.Timestamp,
 	}
 }
 
 // convertToReportFindings converts audit findings to report format
 func (g *Generator) convertToReportFindings(result *audit.Result) []ReportFinding {
 	var findings []ReportFinding
-	
+
 	for _, scanResult := range result.ScanResults {
 		for _, finding := range scanResult.Findings {
 			findings = append(findings, ReportFinding{
@@ -254,14 +264,14 @@ func (g *Generator) convertToReportFindings(result *audit.Result) []ReportFindin
 			})
 		}
 	}
-	
+
 	return findings
 }
 
 // convertToComplianceViolations converts compliance results to report format
 func (g *Generator) convertToComplianceViolations(result *audit.Result) []ComplianceViolation {
 	var violations []ComplianceViolation
-	
+
 	for _, compResult := range result.ComplianceResults {
 		for _, violation := range compResult.Violations {
 			violations = append(violations, ComplianceViolation{
@@ -275,7 +285,7 @@ func (g *Generator) convertToComplianceViolations(result *audit.Result) []Compli
 			})
 		}
 	}
-	
+
 	return violations
 }
 
@@ -285,132 +295,79 @@ func (g *Generator) generateJSON(summary ReportSummary, findings []ReportFinding
 		"summary":    summary,
 		"findings":   findings,
 		"violations": violations,
-		"generator":  "AlgoAudit v1.0",
+		"generator":  "Kestrel v1.0",
 	}
-	
+
 	data, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		return "", err
 	}
-	
+
 	return string(data), nil
+}
+
+// generateCBOM generates a CycloneDX 1.6 CBOM report.
+func (g *Generator) generateCBOM(result *audit.Result) (string, error) {
+	doc := cbom.FromAuditResult(result, "1.0.0")
+	var buf bytes.Buffer
+	if err := cbom.EncodeDocument(&buf, doc); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
 }
 
 // generateSARIF generates a SARIF 2.1.0 report for GitHub Advanced Security
 func (g *Generator) generateSARIF(summary ReportSummary, findings []ReportFinding, violations []ComplianceViolation) (string, error) {
-	// SARIF 2.1.0 structure
-	sarif := map[string]interface{}{
-		"version": "2.1.0",
-		"$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-		"runs": []map[string]interface{}{
-			{
-				"tool": map[string]interface{}{
-					"driver": map[string]interface{}{
-						"name":            "AlgoAudit",
-						"version":         "1.0.0",
-						"informationUri":  "https://github.com/harekrishnarai/crypto-algo-auditor",
-						"shortDescription": map[string]string{
-							"text": "Cryptographic Algorithm Compliance Scanner",
-						},
-						"fullDescription": map[string]string{
-							"text": "AlgoAudit scans source code for cryptographic algorithm usage and compliance violations",
-						},
-						"rules": g.generateSARIFRules(violations),
-					},
-				},
-				"results": g.generateSARIFResults(findings, violations),
-			},
-		},
+	report := sarif.NewReport()
+	run := sarif.NewRunWithInformationURI("Kestrel", "https://github.com/harekrishnarai/kestrel")
+	if run.Tool != nil && run.Tool.Driver != nil {
+		version := "1.0.0"
+		run.Tool.Driver.SemanticVersion = &version
+		run.Tool.Driver.ShortDescription = sarif.NewMultiformatMessageString().WithText("Cryptographic Algorithm Compliance Scanner")
+		run.Tool.Driver.FullDescription = sarif.NewMultiformatMessageString().WithText("Kestrel scans source code for cryptographic algorithm usage and compliance violations")
 	}
-	
-	data, err := json.MarshalIndent(sarif, "", "  ")
+
+	for _, violation := range violations {
+		ruleID := g.buildRuleID(violation)
+		normalizedSeverity := normalizeSeverity(violation.Severity)
+		level := g.mapSeverityToLevel(normalizedSeverity)
+
+		rule := run.AddRule(ruleID)
+		rule.ShortDescription = sarif.NewMultiformatMessageString().WithText(fmt.Sprintf("%s algorithm detected", violation.Algorithm))
+		rule.FullDescription = sarif.NewMultiformatMessageString().WithText(fmt.Sprintf("Usage of %s algorithm which is %s", violation.Algorithm, strings.ToLower(violation.Status)))
+		helpURI := "https://github.com/harekrishnarai/kestrel"
+		rule.HelpURI = &helpURI
+		rule.DefaultConfiguration = sarif.NewReportingConfiguration().WithLevel(level)
+		rule.Properties = sarif.NewPropertyBag().
+			Add("security-severity", g.mapSeverityToScore(normalizedSeverity)).
+			WithTags([]string{"security", "cryptography"})
+
+		result := run.CreateResultForRule(ruleID)
+		result.WithLevel(level).
+			WithMessage(sarif.NewMessage().WithText(violation.Message)).
+			WithProperties(sarif.NewPropertyBag().
+				Add("security-severity", g.mapSeverityToScore(normalizedSeverity)).
+				Add("algorithm", violation.Algorithm).
+				Add("framework", violation.Framework).
+				Add("status", violation.Status))
+
+		if violation.FilePath != "" {
+			artifactLocation := sarif.NewArtifactLocation().WithURI(violation.FilePath)
+			region := sarif.NewSimpleRegion(violation.Line, violation.Line)
+			physical := sarif.NewPhysicalLocation().WithArtifactLocation(artifactLocation).WithRegion(region)
+			location := sarif.NewLocationWithPhysicalLocation(physical)
+			result.AddLocation(location)
+		}
+	}
+
+	report.AddRun(run)
+
+	data, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		return "", err
 	}
-	
+
 	return string(data), nil
-}
-
-// generateSARIFRules generates SARIF rules from violations
-func (g *Generator) generateSARIFRules(violations []ComplianceViolation) []map[string]interface{} {
-	ruleMap := make(map[string]map[string]interface{})
-	
-	for _, violation := range violations {
-		ruleID := fmt.Sprintf("crypto-%s", strings.ToLower(violation.Algorithm))
-		if _, exists := ruleMap[ruleID]; !exists {
-			level := "warning"
-			if violation.Severity == "CRITICAL" {
-				level = "error"
-			}
-			
-			ruleMap[ruleID] = map[string]interface{}{
-				"id": ruleID,
-				"shortDescription": map[string]string{
-					"text": fmt.Sprintf("%s algorithm detected", violation.Algorithm),
-				},
-				"fullDescription": map[string]string{
-					"text": fmt.Sprintf("Usage of %s algorithm which is %s", violation.Algorithm, strings.ToLower(violation.Status)),
-				},
-				"defaultConfiguration": map[string]string{
-					"level": level,
-				},
-				"properties": map[string]interface{}{
-					"security-severity": g.mapSeverityToScore(violation.Severity),
-					"tags": []string{"security", "cryptography"},
-				},
-			}
-		}
-	}
-	
-	var rules []map[string]interface{}
-	for _, rule := range ruleMap {
-		rules = append(rules, rule)
-	}
-	
-	return rules
-}
-
-// generateSARIFResults generates SARIF results from findings and violations
-func (g *Generator) generateSARIFResults(findings []ReportFinding, violations []ComplianceViolation) []map[string]interface{} {
-	var results []map[string]interface{}
-	
-	for _, violation := range violations {
-		ruleID := fmt.Sprintf("crypto-%s", strings.ToLower(violation.Algorithm))
-		level := "warning"
-		if violation.Severity == "CRITICAL" {
-			level = "error"
-		}
-		
-		result := map[string]interface{}{
-			"ruleId": ruleID,
-			"level":  level,
-			"message": map[string]string{
-				"text": violation.Message,
-			},
-			"locations": []map[string]interface{}{
-				{
-					"physicalLocation": map[string]interface{}{
-						"artifactLocation": map[string]string{
-							"uri": violation.FilePath,
-						},
-						"region": map[string]interface{}{
-							"startLine": violation.Line,
-						},
-					},
-				},
-			},
-			"properties": map[string]interface{}{
-				"security-severity": g.mapSeverityToScore(violation.Severity),
-				"algorithm":         violation.Algorithm,
-				"framework":         violation.Framework,
-				"status":           violation.Status,
-			},
-		}
-		
-		results = append(results, result)
-	}
-	
-	return results
 }
 
 // mapSeverityToScore maps severity to SARIF security score
@@ -419,7 +376,7 @@ func (g *Generator) mapSeverityToScore(severity string) string {
 	case "CRITICAL":
 		return "9.0"
 	case "HIGH":
-		return "7.0"
+		return "8.0"
 	case "MEDIUM":
 		return "5.0"
 	case "LOW":
@@ -429,17 +386,52 @@ func (g *Generator) mapSeverityToScore(severity string) string {
 	}
 }
 
+func (g *Generator) mapSeverityToLevel(severity string) string {
+	switch strings.ToUpper(severity) {
+	case "CRITICAL", "HIGH":
+		return "error"
+	case "MEDIUM":
+		return "warning"
+	case "LOW":
+		return "note"
+	default:
+		return "note"
+	}
+}
+
+func (g *Generator) buildRuleID(violation ComplianceViolation) string {
+	return fmt.Sprintf("kestrel.%s.%s.%s",
+		normalizeToken(violation.Framework),
+		normalizeToken(violation.Algorithm),
+		normalizeToken(violation.Status),
+	)
+}
+
+func normalizeToken(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	value = strings.ReplaceAll(value, " ", "_")
+	value = strings.ReplaceAll(value, "/", "_")
+	return value
+}
+
+func normalizeSeverity(severity string) string {
+	if severity == "" {
+		return "info"
+	}
+	return strings.ToUpper(strings.TrimSpace(severity))
+}
+
 // Common report types used across formats
 type ReportSummary struct {
 	FilesScanned    int       `json:"files_scanned"`
 	TotalFindings   int       `json:"total_findings"`
 	TotalViolations int       `json:"total_violations"`
 	Critical        int       `json:"critical"`
-	High           int       `json:"high"`
-	Medium         int       `json:"medium"`
-	Low            int       `json:"low"`
-	Duration       string    `json:"duration"`
-	Timestamp      time.Time `json:"timestamp"`
+	High            int       `json:"high"`
+	Medium          int       `json:"medium"`
+	Low             int       `json:"low"`
+	Duration        string    `json:"duration"`
+	Timestamp       time.Time `json:"timestamp"`
 }
 
 type ReportFinding struct {
@@ -463,6 +455,30 @@ type ComplianceViolation struct {
 	FilePath  string `json:"file_path"`
 	Line      int    `json:"line"`
 	Message   string `json:"message"`
+}
+
+func dedupeReportFindings(findings []ReportFinding) []ReportFinding {
+	if len(findings) == 0 {
+		return findings
+	}
+
+	deduped := make([]ReportFinding, 0, len(findings))
+	seen := make(map[string]struct{}, len(findings))
+	for _, finding := range findings {
+		key := fmt.Sprintf("%s|%s|%d|%d|%s",
+			strings.ToUpper(finding.Algorithm),
+			finding.FilePath,
+			finding.Line,
+			finding.Column,
+			strings.ToLower(finding.AlgorithmType),
+		)
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		deduped = append(deduped, finding)
+	}
+	return deduped
 }
 
 // generatePDF creates a PDF report

@@ -215,7 +215,7 @@ func (r *PDFReporter) addFooter() {
 	r.pdf.SetTextColor(100, 100, 100)
 	r.pdf.SetX(l)
 	r.pdf.CellFormat(w, 10,
-		fmt.Sprintf("AlgoAudit Security Report — Page %d — Generated on %s",
+		fmt.Sprintf("Kestrel Security Report — Page %d — Generated on %s",
 			r.pdf.PageNo(), time.Now().Format("2006-01-02 15:04:05")),
 		"", 0, "C", false, 0, "")
 	r.pdf.SetTextColor(0, 0, 0)

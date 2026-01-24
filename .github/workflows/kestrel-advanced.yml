@@ -1,4 +1,4 @@
-name: AlgoAudit Advanced Security Pipeline
+name: Kestrel Advanced Security Pipeline
 
 on:
   push:
@@ -23,13 +23,13 @@ on:
         type: boolean
 
 env:
-  ALGOAUDIT_VERSION: "latest"
+  KESTREL_VERSION: "latest"
   FRAMEWORKS: ${{ github.event.inputs.frameworks || 'fips_140_3,pci_dss_4' }}
 
 jobs:
-  # Job 1: Build and validate AlgoAudit
-  build-algoaudit:
-    name: Build AlgoAudit Scanner
+  # Job 1: Build and validate Kestrel
+  build-kestrel:
+    name: Build Kestrel Scanner
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -57,28 +57,28 @@ jobs:
           echo "version=dev-$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
         fi
         
-    - name: Build AlgoAudit
+    - name: Build Kestrel
       run: |
         go mod download
-        go build -ldflags "-X main.version=${{ steps.version.outputs.version }}" -o algoaudit ./cmd/algoaudit
+        go build -ldflags "-X main.version=${{ steps.version.outputs.version }}" -o kestrel ./cmd/kestrel
         
-    - name: Test AlgoAudit
+    - name: Test Kestrel
       run: |
-        ./algoaudit --help
-        ./algoaudit scan --path examples/ --frameworks fips_140_3 --json > test-output.json
+        ./kestrel --help
+        ./kestrel scan --path examples/ --frameworks fips_140_3 --json > test-output.json
         
-    - name: Upload AlgoAudit Binary
+    - name: Upload Kestrel Binary
       uses: actions/upload-artifact@v4
       with:
-        name: algoaudit-binary
-        path: algoaudit
+        name: kestrel-binary
+        path: kestrel
         retention-days: 7
 
   # Job 2: Multi-language security scan
   security-scan:
     name: Multi-Language Security Scan
     runs-on: ubuntu-latest
-    needs: build-algoaudit
+    needs: build-kestrel
     strategy:
       matrix:
         language: [go, python, javascript, java]
@@ -104,13 +104,13 @@ jobs:
       run: |
         python3 -m pip install semgrep
         
-    - name: Download AlgoAudit
+    - name: Download Kestrel
       uses: actions/download-artifact@v4
       with:
-        name: algoaudit-binary
+        name: kestrel-binary
         
     - name: Make executable
-      run: chmod +x algoaudit
+      run: chmod +x kestrel
       
     - name: Scan ${{ matrix.language }} files
       run: |
@@ -121,9 +121,9 @@ jobs:
         
         if [ -n "$FILES" ]; then
           echo "Found ${{ matrix.language }} files to scan"
-          ./algoaudit scan --path . --frameworks $FRAMEWORKS --sarif --output reports/${{ matrix.language }}/results.sarif
-          ./algoaudit scan --path . --frameworks $FRAMEWORKS --json --output reports/${{ matrix.language }}/results.json
-          ./algoaudit scan --path . --frameworks $FRAMEWORKS > reports/${{ matrix.language }}/summary.txt
+          ./kestrel scan --path . --frameworks $FRAMEWORKS --sarif --output reports/${{ matrix.language }}/results.sarif
+          ./kestrel scan --path . --frameworks $FRAMEWORKS --json --output reports/${{ matrix.language }}/results.json
+          ./kestrel scan --path . --frameworks $FRAMEWORKS > reports/${{ matrix.language }}/summary.txt
         else
           echo "No ${{ matrix.language }} files found"
           echo "No files found for scanning" > reports/${{ matrix.language }}/summary.txt
@@ -140,7 +140,7 @@ jobs:
   compliance-report:
     name: Generate Compliance Reports
     runs-on: ubuntu-latest
-    needs: [build-algoaudit, security-scan]
+    needs: [build-kestrel, security-scan]
     permissions:
       contents: read
       security-events: write
@@ -156,13 +156,13 @@ jobs:
       run: |
         python3 -m pip install semgrep
         
-    - name: Download AlgoAudit
+    - name: Download Kestrel
       uses: actions/download-artifact@v4
       with:
-        name: algoaudit-binary
+        name: kestrel-binary
         
     - name: Make executable
-      run: chmod +x algoaudit
+      run: chmod +x kestrel
       
     - name: Download All Scan Results
       uses: actions/download-artifact@v4
@@ -176,21 +176,21 @@ jobs:
         mkdir -p reports/final
         
         # Generate full project scan
-        ./algoaudit scan --path . --frameworks $FRAMEWORKS --sarif --output reports/final/algoaudit-full.sarif
-        ./algoaudit scan --path . --frameworks $FRAMEWORKS --json --output reports/final/algoaudit-full.json
-        ./algoaudit scan --path . --frameworks $FRAMEWORKS --html --output reports/final/security-dashboard.html --html-charts --html-theme light
-        ./algoaudit scan --path . --frameworks $FRAMEWORKS > reports/final/executive-summary.txt
+        ./kestrel scan --path . --frameworks $FRAMEWORKS --sarif --output reports/final/kestrel-full.sarif
+        ./kestrel scan --path . --frameworks $FRAMEWORKS --json --output reports/final/kestrel-full.json
+        ./kestrel scan --path . --frameworks $FRAMEWORKS --html --output reports/final/security-dashboard.html --html-charts --html-theme light
+        ./kestrel scan --path . --frameworks $FRAMEWORKS > reports/final/executive-summary.txt
         
         # Generate dark theme HTML for different audiences
-        ./algoaudit scan --path . --frameworks $FRAMEWORKS --html --output reports/final/security-dashboard-dark.html --html-charts --html-theme dark
+        ./kestrel scan --path . --frameworks $FRAMEWORKS --html --output reports/final/security-dashboard-dark.html --html-charts --html-theme dark
         
     - name: Upload SARIF to GitHub Security
       if: github.event_name == 'push' || github.event_name == 'pull_request'
       continue-on-error: true
       uses: github/codeql-action/upload-sarif@v3
       with:
-        sarif_file: reports/final/algoaudit-full.sarif
-        category: algoaudit-compliance
+        sarif_file: reports/final/kestrel-full.sarif
+        category: kestrel-compliance
         
     - name: Generate Compliance Badge
       if: github.event.inputs.generate_badge == 'true' || github.event.inputs.generate_badge == ''
@@ -199,7 +199,7 @@ jobs:
         SCORE=$(python3 -c "
         import json
         try:
-            with open('reports/final/algoaudit-full.json', 'r') as f:
+            with open('reports/final/kestrel-full.json', 'r') as f:
                 data = json.load(f)
             violations = data.get('violations', [])
             critical = len([v for v in violations if v.get('severity') == 'CRITICAL'])
@@ -262,7 +262,7 @@ jobs:
     - name: Upload Final Reports
       uses: actions/upload-artifact@v4
       with:
-        name: algoaudit-compliance-reports
+        name: kestrel-compliance-reports
         path: reports/final/
         retention-days: 90
         
@@ -270,11 +270,11 @@ jobs:
       if: startsWith(github.ref, 'refs/tags/')
       run: |
         cd reports/final
-        tar -czf ../../algoaudit-reports-${{ github.ref_name }}.tar.gz *
+        tar -czf ../../kestrel-reports-${{ github.ref_name }}.tar.gz *
         
     - name: Job Summary
       run: |
-        echo "## 🔐 AlgoAudit Compliance Summary" >> $GITHUB_STEP_SUMMARY
+        echo "## 🔐 Kestrel Compliance Summary" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "![Compliance Badge](${{ env.COMPLIANCE_BADGE }})" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
@@ -308,18 +308,18 @@ jobs:
     - name: Download Compliance Reports
       uses: actions/download-artifact@v4
       with:
-        name: algoaudit-compliance-reports
+        name: kestrel-compliance-reports
         path: reports/
         
     - name: Enforce Security Policies
       run: |
         echo "Checking compliance policies..."
         
-        if [ -f "reports/algoaudit-full.json" ]; then
+        if [ -f "reports/kestrel-full.json" ]; then
           # Check for critical violations
           CRITICAL=$(python3 -c "
           import json
-          with open('reports/algoaudit-full.json', 'r') as f:
+          with open('reports/kestrel-full.json', 'r') as f:
               data = json.load(f)
           violations = data.get('violations', [])
           critical_count = len([v for v in violations if v.get('severity') == 'CRITICAL'])
@@ -329,7 +329,7 @@ jobs:
           # Check for high violations
           HIGH=$(python3 -c "
           import json
-          with open('reports/algoaudit-full.json', 'r') as f:
+          with open('reports/kestrel-full.json', 'r') as f:
               data = json.load(f)
           violations = data.get('violations', [])
           high_count = len([v for v in violations if v.get('severity') == 'HIGH'])
