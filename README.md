@@ -1,5 +1,8 @@
 # Kestrel — Fast, sharp crypto audits
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/harekrishnarai/kestrel.svg)](https://pkg.go.dev/github.com/harekrishnarai/kestrel)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 Kestrel is a CLI that scans codebases for cryptographic algorithm usage and checks it against compliance frameworks (e.g., FIPS 140-3, PCI DSS 4.0). It produces actionable findings and standards-based artifacts (SARIF and CycloneDX CBOM) so you can enforce crypto policy in CI/CD.
 
 ## What It Does
@@ -11,10 +14,10 @@ Kestrel is a CLI that scans codebases for cryptographic algorithm usage and chec
 
 ## Key Features
 
-- **Standards-based outputs**: SARIF 2.1.0 and CycloneDX 1.6 CBOM
-- **Multi-language scanning**: Go AST now, Semgrep for Python/JS/TS/Java/C/C++ and more
-- **Compliance-first**: Rule-driven enforcement with clear remediation guidance
-- **CI/CD friendly**: Easy automation and SARIF integration
+- Standards-based outputs: SARIF 2.1.0 and CycloneDX 1.6 CBOM
+- Multi-language scanning: Go AST now, Semgrep for Python/JS/TS/Java/C/C++ and more
+- Compliance-first: Rule-driven enforcement with clear remediation guidance
+- CI/CD friendly: Easy automation and SARIF integration
 
 ## Installation
 
@@ -128,14 +131,14 @@ RECOMMENDATIONS
 ## Supported Frameworks
 
 ### FIPS 140-3
-- **Status**: Implemented
-- **Algorithms**: MD5, SHA-1, SHA-2, SHA-3, DES, 3DES, AES, RSA, ECDSA, and more
-- **Categories**: Forbidden, Deprecated, Allowed
+- Status: Implemented
+- Algorithms: MD5, SHA-1, SHA-2, SHA-3, DES, 3DES, AES, RSA, ECDSA, and more
+- Categories: Forbidden, Deprecated, Allowed
 
 ### PCI DSS 4.0
-- **Status**: Implemented
-- **Focus**: Payment card data protection
-- **Stricter requirements**: More algorithms marked as forbidden
+- Status: Implemented
+- Focus: Payment card data protection
+- Stricter requirements: More algorithms marked as forbidden
 
 ### Future Frameworks
 - NIST SP 800-131A
@@ -145,7 +148,7 @@ RECOMMENDATIONS
 ## Supported Languages
 
 ### Current Support
-- **Go**: Full AST-based scanning
+- Go: Full AST-based scanning
   - Import detection
   - Function call analysis
   - Type usage detection
@@ -187,7 +190,7 @@ goConfig := &scanner.GoASTConfig{
 ### GitHub Actions
 
 ```yaml
-name: Crypto Compliance Audit
+name: Kestrel Crypto Compliance
 on: [push, pull_request]
 
 jobs:
@@ -210,3 +213,11 @@ jobs:
       with:
         sarif_file: results.sarif
 ```
+
+## Documentation
+
+- pkg.go.dev: https://pkg.go.dev/github.com/harekrishnarai/kestrel
+
+## License
+
+Kestrel is licensed under the Apache License 2.0. See `LICENSE` for details.
