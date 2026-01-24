@@ -4,3 +4,4 @@ reports/
 docs/typography-guide.md
 
 node_modules/
+.docusaurus/
