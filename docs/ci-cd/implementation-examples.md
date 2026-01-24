@@ -86,10 +86,15 @@ jobs:
         chmod +x kestrel
         python3 -m pip install semgrep
         ./kestrel scan --path . --sarif --output results.sarif
-    - name: Upload Results
-      uses: github/codeql-action/upload-sarif@v2
+    - name: Upload SARIF to GitHub Security
+      uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: results.sarif
+    - name: Upload SARIF as artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: kestrel-sarif
+        path: results.sarif
 ```
 
 ## Environment-Specific Configurations
