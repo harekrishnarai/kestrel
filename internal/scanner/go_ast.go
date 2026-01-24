@@ -193,10 +193,12 @@ func (g *GoASTScanner) scanFile(filePath string) ([]Finding, error) {
 
 // cryptoVisitor implements ast.Visitor to find crypto usage
 type cryptoVisitor struct {
-	scanner  *GoASTScanner
-	filePath string
-	fileSet  *token.FileSet
-	findings *[]Finding
+	scanner    *GoASTScanner
+	filePath   string
+	fileSet    *token.FileSet
+	findings   *[]Finding
+	cipherVars map[string]cipherInfo
+	keyVars    map[string]int
 }
 
 // Visit visits each AST node
@@ -206,6 +208,12 @@ func (v *cryptoVisitor) Visit(node ast.Node) ast.Visitor {
 		v.checkCall(n)
 	case *ast.SelectorExpr:
 		v.checkSelector(n)
+	case *ast.AssignStmt:
+		v.captureCipherAssignment(n)
+		v.captureKeyAssignment(n)
+	case *ast.ValueSpec:
+		v.captureCipherValueSpec(n)
+		v.captureKeyValueSpec(n)
 	}
 
 	return v
@@ -218,6 +226,11 @@ func (v *cryptoVisitor) checkCall(call *ast.CallExpr) {
 			funcName := sel.Sel.Name
 			packageName := pkg.Name
 
+			if mode, ok := cipherModeForFunc(funcName); ok && packageName == "cipher" {
+				v.recordCipherModeFinding(call, funcName, mode)
+				return
+			}
+
 			// Check against known crypto patterns
 			for _, pattern := range v.scanner.cryptoPatterns {
 				if strings.HasSuffix(pattern.Package, packageName) {
@@ -225,7 +238,7 @@ func (v *cryptoVisitor) checkCall(call *ast.CallExpr) {
 						if fn == funcName {
 							pos := v.fileSet.Position(call.Pos())
 							metadata := make(map[string]interface{})
-							if keySize, ok := extractKeySize(packageName, funcName, call); ok {
+							if keySize, ok := v.extractKeySize(packageName, funcName, call); ok {
 								metadata["key_size"] = keySize
 							}
 
@@ -344,7 +357,16 @@ func (g *GoASTScanner) initializeCryptoPatterns() {
 	}
 }
 
-func extractKeySize(packageName, funcName string, call *ast.CallExpr) (int, bool) {
+func (v *cryptoVisitor) extractKeySize(packageName, funcName string, call *ast.CallExpr) (int, bool) {
+	if packageName == "aes" && funcName == "NewCipher" {
+		if len(call.Args) < 1 {
+			return 0, false
+		}
+		if sizeBytes, ok := v.extractKeyByteLength(call.Args[0]); ok {
+			return sizeBytes * 8, true
+		}
+	}
+
 	if packageName == "rsa" && funcName == "GenerateKey" {
 		if len(call.Args) < 2 {
 			return 0, false
@@ -357,5 +379,311 @@ func extractKeySize(packageName, funcName string, call *ast.CallExpr) (int, bool
 		}
 	}
 
+	return 0, false
+}
+
+type cipherInfo struct {
+	algorithm string
+	keySize   int
+}
+
+func (v *cryptoVisitor) captureKeyAssignment(assign *ast.AssignStmt) {
+	if len(assign.Rhs) == 0 || len(assign.Lhs) == 0 {
+		return
+	}
+
+	for rhsIndex, rhs := range assign.Rhs {
+		keySizeBytes, ok := v.extractKeyByteLength(rhs)
+		if !ok {
+			continue
+		}
+
+		lhsIndex := rhsIndex
+		if len(assign.Rhs) == 1 && len(assign.Lhs) > 1 {
+			lhsIndex = 0
+		}
+		if lhsIndex >= len(assign.Lhs) {
+			continue
+		}
+
+		if ident, ok := assign.Lhs[lhsIndex].(*ast.Ident); ok {
+			v.ensureKeyVarMap()
+			v.keyVars[ident.Name] = keySizeBytes
+		}
+	}
+}
+
+func (v *cryptoVisitor) captureKeyValueSpec(spec *ast.ValueSpec) {
+	if len(spec.Values) == 0 || len(spec.Names) == 0 {
+		return
+	}
+
+	for valueIndex, value := range spec.Values {
+		keySizeBytes, ok := v.extractKeyByteLength(value)
+		if !ok {
+			continue
+		}
+
+		nameIndex := valueIndex
+		if len(spec.Values) == 1 && len(spec.Names) > 1 {
+			nameIndex = 0
+		}
+		if nameIndex >= len(spec.Names) {
+			continue
+		}
+
+		v.ensureKeyVarMap()
+		v.keyVars[spec.Names[nameIndex].Name] = keySizeBytes
+	}
+}
+
+func (v *cryptoVisitor) captureCipherAssignment(assign *ast.AssignStmt) {
+	if len(assign.Rhs) == 0 || len(assign.Lhs) == 0 {
+		return
+	}
+
+	for rhsIndex, rhs := range assign.Rhs {
+		call, ok := rhs.(*ast.CallExpr)
+		if !ok {
+			continue
+		}
+		info, ok := v.extractAESCipherInfo(call)
+		if !ok {
+			continue
+		}
+
+		lhsIndex := rhsIndex
+		if len(assign.Rhs) == 1 && len(assign.Lhs) > 1 {
+			lhsIndex = 0
+		}
+		if lhsIndex >= len(assign.Lhs) {
+			continue
+		}
+
+		if ident, ok := assign.Lhs[lhsIndex].(*ast.Ident); ok {
+			v.ensureCipherVarMap()
+			v.cipherVars[ident.Name] = info
+		}
+	}
+}
+
+func (v *cryptoVisitor) captureCipherValueSpec(spec *ast.ValueSpec) {
+	if len(spec.Values) == 0 || len(spec.Names) == 0 {
+		return
+	}
+
+	for valueIndex, value := range spec.Values {
+		call, ok := value.(*ast.CallExpr)
+		if !ok {
+			continue
+		}
+		info, ok := v.extractAESCipherInfo(call)
+		if !ok {
+			continue
+		}
+
+		nameIndex := valueIndex
+		if len(spec.Values) == 1 && len(spec.Names) > 1 {
+			nameIndex = 0
+		}
+		if nameIndex >= len(spec.Names) {
+			continue
+		}
+
+		v.ensureCipherVarMap()
+		v.cipherVars[spec.Names[nameIndex].Name] = info
+	}
+}
+
+func (v *cryptoVisitor) recordCipherModeFinding(call *ast.CallExpr, funcName, mode string) {
+	if len(call.Args) == 0 {
+		return
+	}
+	pos := v.fileSet.Position(call.Pos())
+	metadata := map[string]interface{}{
+		"mode": strings.ToUpper(mode),
+	}
+
+	algorithm := "BlockCipher"
+	algorithmType := "cipher"
+	confidence := 0.7
+
+	if info, ok := v.lookupCipherInfo(call.Args[0]); ok {
+		algorithm = info.algorithm
+		if info.keySize > 0 {
+			metadata["key_size"] = info.keySize
+		}
+		confidence = 0.85
+	}
+
+	finding := Finding{
+		Algorithm:     algorithm,
+		AlgorithmType: algorithmType,
+		FilePath:      v.filePath,
+		Line:          pos.Line,
+		Column:        pos.Column,
+		CodeSnippet:   "cipher." + funcName + "()",
+		Function:      funcName,
+		Package:       "cipher",
+		Scanner:       v.scanner.Name(),
+		Confidence:    confidence,
+		Timestamp:     time.Now(),
+		Metadata:      metadata,
+	}
+
+	*v.findings = append(*v.findings, finding)
+}
+
+func (v *cryptoVisitor) lookupCipherInfo(expr ast.Expr) (cipherInfo, bool) {
+	switch value := expr.(type) {
+	case *ast.Ident:
+		if v.cipherVars != nil {
+			if info, ok := v.cipherVars[value.Name]; ok {
+				return info, true
+			}
+		}
+	case *ast.CallExpr:
+		if info, ok := v.extractAESCipherInfo(value); ok {
+			return info, true
+		}
+	}
+
+	return cipherInfo{}, false
+}
+
+func (v *cryptoVisitor) ensureCipherVarMap() {
+	if v.cipherVars == nil {
+		v.cipherVars = make(map[string]cipherInfo)
+	}
+}
+
+func (v *cryptoVisitor) ensureKeyVarMap() {
+	if v.keyVars == nil {
+		v.keyVars = make(map[string]int)
+	}
+}
+
+func (v *cryptoVisitor) extractKeyByteLength(expr ast.Expr) (int, bool) {
+	switch value := expr.(type) {
+	case *ast.Ident:
+		if v.keyVars != nil {
+			if size, ok := v.keyVars[value.Name]; ok {
+				return size, true
+			}
+		}
+	case *ast.CallExpr:
+		if size, ok := extractByteLength(value); ok {
+			return size, true
+		}
+	default:
+		if size, ok := extractByteLength(expr); ok {
+			return size, true
+		}
+	}
+
+	return 0, false
+}
+
+func (v *cryptoVisitor) extractAESCipherInfo(call *ast.CallExpr) (cipherInfo, bool) {
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+		if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "aes" && sel.Sel.Name == "NewCipher" {
+			keySize, _ := v.extractKeySize("aes", "NewCipher", call)
+			return cipherInfo{algorithm: "AES", keySize: keySize}, true
+		}
+	}
+	return cipherInfo{}, false
+}
+
+func cipherModeForFunc(funcName string) (string, bool) {
+	switch funcName {
+	case "NewGCM", "NewGCMWithNonceSize", "NewGCMWithTagSize", "NewGCMWithNonceAndTagSize":
+		return "GCM", true
+	case "NewCBCEncrypter", "NewCBCDecrypter":
+		return "CBC", true
+	case "NewCTR":
+		return "CTR", true
+	case "NewCFBEncrypter", "NewCFBDecrypter":
+		return "CFB", true
+	case "NewOFB":
+		return "OFB", true
+	default:
+		return "", false
+	}
+}
+
+func extractByteLength(expr ast.Expr) (int, bool) {
+	switch value := expr.(type) {
+	case *ast.BasicLit:
+		if value.Kind == token.STRING {
+			unquoted, err := strconv.Unquote(value.Value)
+			if err != nil {
+				return 0, false
+			}
+			return len([]byte(unquoted)), true
+		}
+	case *ast.CompositeLit:
+		if isByteSliceType(value.Type) {
+			return len(value.Elts), true
+		}
+		if length, ok := byteArrayLength(value.Type); ok {
+			return length, true
+		}
+	case *ast.CallExpr:
+		switch fun := value.Fun.(type) {
+		case *ast.ArrayType:
+			if isByteIdent(fun.Elt) && len(value.Args) == 1 {
+				if lit, ok := value.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+					unquoted, err := strconv.Unquote(lit.Value)
+					if err != nil {
+						return 0, false
+					}
+					return len([]byte(unquoted)), true
+				}
+			}
+		case *ast.Ident:
+			if fun.Name == "make" && len(value.Args) >= 2 {
+				if arrayType, ok := value.Args[0].(*ast.ArrayType); ok && isByteIdent(arrayType.Elt) {
+					if lit, ok := value.Args[1].(*ast.BasicLit); ok && lit.Kind == token.INT {
+						if parsed, err := strconv.Atoi(lit.Value); err == nil {
+							return parsed, true
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return 0, false
+}
+
+func isByteSliceType(expr ast.Expr) bool {
+	arrayType, ok := expr.(*ast.ArrayType)
+	if !ok {
+		return false
+	}
+	return arrayType.Len == nil && isByteIdent(arrayType.Elt)
+}
+
+func isByteIdent(expr ast.Expr) bool {
+	ident, ok := expr.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	return ident.Name == "byte" || ident.Name == "uint8"
+}
+
+func byteArrayLength(expr ast.Expr) (int, bool) {
+	arrayType, ok := expr.(*ast.ArrayType)
+	if !ok {
+		return 0, false
+	}
+	if arrayType.Len == nil || !isByteIdent(arrayType.Elt) {
+		return 0, false
+	}
+	if lit, ok := arrayType.Len.(*ast.BasicLit); ok && lit.Kind == token.INT {
+		if parsed, err := strconv.Atoi(lit.Value); err == nil {
+			return parsed, true
+		}
+	}
 	return 0, false
 }

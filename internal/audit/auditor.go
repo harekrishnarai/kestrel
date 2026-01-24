@@ -24,6 +24,7 @@ type Config struct {
 	Verbose        bool
 	Debug          bool
 	RulesPath      string
+	SemgrepConfig  string
 	SemgrepEnabled bool
 	SemgrepOnly    bool
 }
@@ -88,6 +89,7 @@ func NewAuditor(config Config) (*Auditor, error) {
 	if config.SemgrepEnabled || config.SemgrepOnly {
 		// Add Semgrep scanner for multi-language support
 		semgrepScanner := scanner.NewSemgrepScanner(&scanner.SemgrepConfig{
+			RulesPath: config.SemgrepConfig,
 			Timeout:   time.Minute * 5,
 			MaxMemory: "2GB",
 		})

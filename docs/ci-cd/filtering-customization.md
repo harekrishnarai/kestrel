@@ -168,7 +168,7 @@ semgrep:
   timeout: 300
   max_memory: "2GB"
   rules:
-    - "p/crypto"
+    - "rules/semgrep/crypto.yml"
     - "p/security-audit"
     
 # HTML reporting

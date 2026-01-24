@@ -20,22 +20,23 @@ and report compliance violations against selected frameworks.`,
 }
 
 type scanConfig struct {
-	Path         string
-	Frameworks   []string
-	OutputJSON   bool
-	OutputSARIF  bool
-	OutputHTML   bool
-	OutputPDF    bool
-	OutputCBOM   bool
-	OutputFile   string
-	Verbose      bool
-	Debug        bool
-	NoSemgrep    bool
-	SemgrepOnly  bool
-	HTMLCharts   bool
-	HTMLTheme    string
-	HTMLMetadata bool
-	PDFConfig    report.PDFConfig
+	Path          string
+	Frameworks    []string
+	OutputJSON    bool
+	OutputSARIF   bool
+	OutputHTML    bool
+	OutputPDF     bool
+	OutputCBOM    bool
+	OutputFile    string
+	Verbose       bool
+	Debug         bool
+	NoSemgrep     bool
+	SemgrepOnly   bool
+	SemgrepConfig string
+	HTMLCharts    bool
+	HTMLTheme     string
+	HTMLMetadata  bool
+	PDFConfig     report.PDFConfig
 }
 
 func init() {
@@ -48,6 +49,7 @@ func init() {
 	scanCmd.Flags().Bool("cbom", false, "Output results in CycloneDX CBOM format")
 	scanCmd.Flags().Bool("no-semgrep", false, "Disable Semgrep scanning")
 	scanCmd.Flags().Bool("semgrep-only", false, "Run only Semgrep scanning")
+	scanCmd.Flags().String("semgrep-config", "", "Semgrep config path or registry pack (e.g., rules/semgrep/crypto.yml or p/crypto@<version>)")
 	scanCmd.Flags().StringP("output", "o", "", "Output file (stdout if not specified)")
 
 	// HTML-specific options
@@ -83,6 +85,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		Frameworks:     config.Frameworks,
 		Verbose:        config.Verbose,
 		Debug:          config.Debug,
+		SemgrepConfig:  config.SemgrepConfig,
 		SemgrepEnabled: !config.NoSemgrep,
 		SemgrepOnly:    config.SemgrepOnly,
 	})
@@ -117,6 +120,7 @@ func parseScanConfig(cmd *cobra.Command) (*scanConfig, error) {
 	debug, _ := cmd.Flags().GetBool("debug")
 	noSemgrep, _ := cmd.Flags().GetBool("no-semgrep")
 	semgrepOnly, _ := cmd.Flags().GetBool("semgrep-only")
+	semgrepConfig, _ := cmd.Flags().GetString("semgrep-config")
 
 	// HTML-specific options
 	htmlCharts, _ := cmd.Flags().GetBool("html-charts")
@@ -141,22 +145,23 @@ func parseScanConfig(cmd *cobra.Command) (*scanConfig, error) {
 	}
 
 	return &scanConfig{
-		Path:         path,
-		Frameworks:   frameworks,
-		OutputJSON:   outputJSON,
-		OutputSARIF:  outputSARIF,
-		OutputHTML:   outputHTML,
-		OutputPDF:    outputPDF,
-		OutputCBOM:   outputCBOM,
-		OutputFile:   outputFile,
-		Verbose:      verbose,
-		Debug:        debug,
-		NoSemgrep:    noSemgrep,
-		SemgrepOnly:  semgrepOnly,
-		HTMLCharts:   htmlCharts,
-		HTMLTheme:    htmlTheme,
-		HTMLMetadata: htmlMetadata,
-		PDFConfig:    pdfConfig,
+		Path:          path,
+		Frameworks:    frameworks,
+		OutputJSON:    outputJSON,
+		OutputSARIF:   outputSARIF,
+		OutputHTML:    outputHTML,
+		OutputPDF:     outputPDF,
+		OutputCBOM:    outputCBOM,
+		OutputFile:    outputFile,
+		Verbose:       verbose,
+		Debug:         debug,
+		NoSemgrep:     noSemgrep,
+		SemgrepOnly:   semgrepOnly,
+		SemgrepConfig: semgrepConfig,
+		HTMLCharts:    htmlCharts,
+		HTMLTheme:     htmlTheme,
+		HTMLMetadata:  htmlMetadata,
+		PDFConfig:     pdfConfig,
 	}, nil
 }
 

@@ -25,6 +25,9 @@ func NewSemgrepScanner(config *SemgrepConfig) *SemgrepScanner {
 			MaxMemory: "2GB",
 		}
 	}
+	if config.RulesPath == "" {
+		config.RulesPath = defaultSemgrepConfig()
+	}
 
 	return &SemgrepScanner{
 		config: config,
@@ -192,10 +195,7 @@ func (s *SemgrepScanner) executeSemgrep(ctx context.Context, target string) (*Se
 		"--severity=ERROR",
 	}
 
-	configs := []string{"p/crypto"}
-	if s.config.RulesPath != "" {
-		configs = []string{s.config.RulesPath}
-	}
+	configs := parseSemgrepConfigs(s.config.RulesPath)
 	for _, config := range configs {
 		args = append(args, fmt.Sprintf("--config=%s", config))
 	}
@@ -337,90 +337,137 @@ func (s *SemgrepScanner) parseSemgrepOutput(output *SemgrepOutput) ([]Finding, e
 
 // extractAlgorithmInfo extracts algorithm name and type from Semgrep rule
 func (s *SemgrepScanner) extractAlgorithmInfo(result SemgrepResult) (string, string) {
-	// Map of rule patterns to algorithms based on actual Semgrep rule IDs
-	ruleAlgorithmMap := map[string]AlgorithmInfo{
+	orderedPatterns := []struct {
+		pattern string
+		info    AlgorithmInfo
+	}{
 		// Hash algorithms
-		"md5":                          {"MD5", "hash"},
-		"sha1":                         {"SHA1", "hash"},
-		"sha-1":                        {"SHA1", "hash"},
-		"sha-256":                      {"SHA-256", "hash"},
-		"sha256":                       {"SHA-256", "hash"},
-		"sha-384":                      {"SHA-384", "hash"},
-		"sha384":                       {"SHA-384", "hash"},
-		"sha-512":                      {"SHA-512", "hash"},
-		"sha512":                       {"SHA-512", "hash"},
-		"sha3-256":                     {"SHA3-256", "hash"},
-		"sha3-384":                     {"SHA3-384", "hash"},
-		"sha3-512":                     {"SHA3-512", "hash"},
-		"use-of-md5":                   {"MD5", "hash"},
-		"use-of-sha1":                  {"SHA1", "hash"},
-		"insecure-hash-algorithm-md5":  {"MD5", "hash"},
-		"insecure-hash-algorithm-sha1": {"SHA1", "hash"},
+		{"sha3-512", AlgorithmInfo{"SHA3-512", "hash"}},
+		{"sha3-384", AlgorithmInfo{"SHA3-384", "hash"}},
+		{"sha3-256", AlgorithmInfo{"SHA3-256", "hash"}},
+		{"sha-512", AlgorithmInfo{"SHA-512", "hash"}},
+		{"sha512", AlgorithmInfo{"SHA-512", "hash"}},
+		{"sha-384", AlgorithmInfo{"SHA-384", "hash"}},
+		{"sha384", AlgorithmInfo{"SHA-384", "hash"}},
+		{"sha-256", AlgorithmInfo{"SHA-256", "hash"}},
+		{"sha256", AlgorithmInfo{"SHA-256", "hash"}},
+		{"sha-1", AlgorithmInfo{"SHA1", "hash"}},
+		{"sha1", AlgorithmInfo{"SHA1", "hash"}},
+		{"md5", AlgorithmInfo{"MD5", "hash"}},
+		{"use-of-md5", AlgorithmInfo{"MD5", "hash"}},
+		{"use-of-sha1", AlgorithmInfo{"SHA1", "hash"}},
+		{"insecure-hash-algorithm-md5", AlgorithmInfo{"MD5", "hash"}},
+		{"insecure-hash-algorithm-sha1", AlgorithmInfo{"SHA1", "hash"}},
 
 		// Symmetric ciphers
-		"des":                           {"DES", "cipher"},
-		"3des":                          {"3DES", "cipher"},
-		"desede":                        {"3DES", "cipher"},
-		"use-of-des":                    {"DES", "cipher"},
-		"des-is-deprecated":             {"DES", "cipher"},
-		"desede-is-deprecated":          {"3DES", "cipher"},
-		"insecure-cipher-algorithm-des": {"DES", "cipher"},
-		"rc4":                           {"RC4", "cipher"},
-		"use-of-rc4":                    {"RC4", "cipher"},
+		{"3des", AlgorithmInfo{"3DES", "cipher"}},
+		{"desede", AlgorithmInfo{"3DES", "cipher"}},
+		{"desede-is-deprecated", AlgorithmInfo{"3DES", "cipher"}},
+		{"des-is-deprecated", AlgorithmInfo{"DES", "cipher"}},
+		{"use-of-des", AlgorithmInfo{"DES", "cipher"}},
+		{"insecure-cipher-algorithm-des", AlgorithmInfo{"DES", "cipher"}},
+		{"des", AlgorithmInfo{"DES", "cipher"}},
+		{"rc4", AlgorithmInfo{"RC4", "cipher"}},
+		{"use-of-rc4", AlgorithmInfo{"RC4", "cipher"}},
 
 		// AES modes and issues
-		"aes":            {"AES", "cipher"},
-		"ecb":            {"AES-ECB", "cipher"},
-		"use-of-aes-ecb": {"AES-ECB", "cipher"},
-		"ecb-cipher":     {"AES-ECB", "cipher"},
+		{"aes-ecb", AlgorithmInfo{"AES-ECB", "cipher"}},
+		{"ecb-cipher", AlgorithmInfo{"AES-ECB", "cipher"}},
+		{"use-of-aes-ecb", AlgorithmInfo{"AES-ECB", "cipher"}},
+		{"ecb", AlgorithmInfo{"AES-ECB", "cipher"}},
+		{"aes", AlgorithmInfo{"AES", "cipher"}},
 
 		// Protocols
-		"ssl":     {"SSL", "protocol"},
-		"tls-1.0": {"TLS-1.0", "protocol"},
-		"tls1.0":  {"TLS-1.0", "protocol"},
-		"tls-1.1": {"TLS-1.1", "protocol"},
-		"tls1.1":  {"TLS-1.1", "protocol"},
-		"tls-1.2": {"TLS-1.2", "protocol"},
-		"tls1.2":  {"TLS-1.2", "protocol"},
-		"tls-1.3": {"TLS-1.3", "protocol"},
-		"tls1.3":  {"TLS-1.3", "protocol"},
+		{"tls-1.0", AlgorithmInfo{"TLS-1.0", "protocol"}},
+		{"tls1.0", AlgorithmInfo{"TLS-1.0", "protocol"}},
+		{"tls-1.1", AlgorithmInfo{"TLS-1.1", "protocol"}},
+		{"tls1.1", AlgorithmInfo{"TLS-1.1", "protocol"}},
+		{"tls-1.2", AlgorithmInfo{"TLS-1.2", "protocol"}},
+		{"tls1.2", AlgorithmInfo{"TLS-1.2", "protocol"}},
+		{"tls-1.3", AlgorithmInfo{"TLS-1.3", "protocol"}},
+		{"tls1.3", AlgorithmInfo{"TLS-1.3", "protocol"}},
+		{"ssl", AlgorithmInfo{"SSL", "protocol"}},
 
 		// Asymmetric algorithms
-		"rsa":   {"RSA", "signature"},
-		"dsa":   {"DSA", "signature"},
-		"ecdsa": {"ECDSA", "signature"},
+		{"ecdsa", AlgorithmInfo{"ECDSA", "signature"}},
+		{"dsa", AlgorithmInfo{"DSA", "signature"}},
+		{"rsa", AlgorithmInfo{"RSA", "signature"}},
 
 		// Node.js specific patterns
-		"create-de-cipher-no-iv": {"createCipher", "cipher"},
-		"hardcoded-hmac-key":     {"HMAC", "mac"},
+		{"create-de-cipher-no-iv", AlgorithmInfo{"createCipher", "cipher"}},
+		{"hardcoded-hmac-key", AlgorithmInfo{"HMAC", "mac"}},
 
 		// Generic patterns
-		"weak-crypto":       {"Weak Crypto", "unknown"},
-		"deprecated-crypto": {"Deprecated Crypto", "unknown"},
-		"insecure-hash":     {"Insecure Hash", "hash"},
-		"weak-hash":         {"Weak Hash", "hash"},
+		{"weak-crypto", AlgorithmInfo{"Weak Crypto", "unknown"}},
+		{"deprecated-crypto", AlgorithmInfo{"Deprecated Crypto", "unknown"}},
+		{"insecure-hash", AlgorithmInfo{"Insecure Hash", "hash"}},
+		{"weak-hash", AlgorithmInfo{"Weak Hash", "hash"}},
 	}
 
 	// Check rule ID for algorithm patterns
 	ruleID := strings.ToLower(result.CheckID)
 
-	for pattern, info := range ruleAlgorithmMap {
-		if strings.Contains(ruleID, pattern) {
-			return info.Algorithm, info.Type
+	for _, item := range orderedPatterns {
+		if strings.Contains(ruleID, item.pattern) {
+			return item.info.Algorithm, item.info.Type
 		}
 	}
 
 	// Try to extract from message
 	message := strings.ToLower(result.Extra.Message)
 
-	for pattern, info := range ruleAlgorithmMap {
-		if strings.Contains(message, pattern) {
-			return info.Algorithm, info.Type
+	for _, item := range orderedPatterns {
+		if strings.Contains(message, item.pattern) {
+			return item.info.Algorithm, item.info.Type
 		}
 	}
 
 	// Default to unknown if we can't determine
 	return "Unknown", "unknown"
+}
+
+func defaultSemgrepConfig() string {
+	candidates := []string{
+		filepath.Join("rules", "semgrep", "crypto.yml"),
+		filepath.Join("rules", "semgrep", "crypto.yaml"),
+	}
+	for _, candidate := range candidates {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Dir(exe)
+		for _, candidate := range candidates {
+			relCandidate := filepath.Join(exeDir, candidate)
+			if _, err := os.Stat(relCandidate); err == nil {
+				return relCandidate
+			}
+		}
+	}
+
+	return "p/crypto"
+}
+
+func parseSemgrepConfigs(value string) []string {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return []string{defaultSemgrepConfig()}
+	}
+	parts := strings.Split(trimmed, ",")
+	configs := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		configs = append(configs, part)
+	}
+	if len(configs) == 0 {
+		return []string{defaultSemgrepConfig()}
+	}
+	return configs
 }
 
 // mapSeverityToConfidence maps Semgrep severity to confidence level
@@ -513,7 +560,7 @@ type SemgrepExtra struct {
 // 5. Graceful fallback when Semgrep is not installed
 //
 // Usage:
-// - Automatically uses Semgrep registry crypto rules
+// - Uses Kestrel curated Semgrep rules by default (or registry config when overridden)
 // - Supports Python, JavaScript, Java, C/C++, and more
 // - Maps Semgrep findings to internal Finding format
 // - Handles timeouts and resource limits securely

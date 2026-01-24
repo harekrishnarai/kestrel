@@ -1,0 +1,196 @@
+rules:
+  # Kestrel curated crypto ruleset v1.0.0 (pinned)
+  - id: kestrel.crypto.md5.python
+    languages: [python]
+    message: "MD5 is insecure and should not be used."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.new("md5")
+          - pattern: hashlib.new('md5')
+
+  - id: kestrel.crypto.md5.javascript
+    languages: [javascript, typescript]
+    message: "MD5 is insecure and should not be used."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: crypto.createHash("md5")
+          - pattern: crypto.createHash('md5')
+          - pattern: createHash("md5")
+          - pattern: createHash('md5')
+
+  - id: kestrel.crypto.md5.java
+    languages: [java]
+    message: "MD5 is insecure and should not be used."
+    severity: ERROR
+    pattern: MessageDigest.getInstance("MD5")
+
+  - id: kestrel.crypto.md5.c
+    languages: [c, cpp]
+    message: "MD5 is insecure and should not be used."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: MD5_Init(...)
+          - pattern: EVP_md5(...)
+
+  - id: kestrel.crypto.sha1.python
+    languages: [python]
+    message: "SHA-1 is deprecated and should not be used."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.sha1(...)
+          - pattern: hashlib.new("sha1")
+          - pattern: hashlib.new('sha1')
+
+  - id: kestrel.crypto.sha1.javascript
+    languages: [javascript, typescript]
+    message: "SHA-1 is deprecated and should not be used."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: crypto.createHash("sha1")
+          - pattern: crypto.createHash('sha1')
+          - pattern: createHash("sha1")
+          - pattern: createHash('sha1')
+
+  - id: kestrel.crypto.sha1.java
+    languages: [java]
+    message: "SHA-1 is deprecated and should not be used."
+    severity: WARNING
+    pattern: MessageDigest.getInstance("SHA-1")
+
+  - id: kestrel.crypto.sha1.c
+    languages: [c, cpp]
+    message: "SHA-1 is deprecated and should not be used."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: SHA1_Init(...)
+          - pattern: EVP_sha1(...)
+
+  - id: kestrel.crypto.des.python
+    languages: [python]
+    message: "DES is insecure and should not be used."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: DES.new(...)
+          - pattern: Crypto.Cipher.DES.new(...)
+
+  - id: kestrel.crypto.des.javascript
+    languages: [javascript, typescript]
+    message: "DES is insecure and should not be used."
+    severity: ERROR
+    pattern-regex: "createCipheriv\\(\\s*['\\\"]des-"
+
+  - id: kestrel.crypto.des.java
+    languages: [java]
+    message: "DES is insecure and should not be used."
+    severity: ERROR
+    pattern-regex: "Cipher\\.getInstance\\(\"DES"
+
+  - id: kestrel.crypto.3des.python
+    languages: [python]
+    message: "3DES is deprecated and should be avoided."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: DES3.new(...)
+          - pattern: Crypto.Cipher.DES3.new(...)
+
+  - id: kestrel.crypto.3des.javascript
+    languages: [javascript, typescript]
+    message: "3DES is deprecated and should be avoided."
+    severity: WARNING
+    pattern-regex: "createCipheriv\\(\\s*['\\\"]des-ede3"
+
+  - id: kestrel.crypto.3des.java
+    languages: [java]
+    message: "3DES is deprecated and should be avoided."
+    severity: WARNING
+    pattern-regex: "Cipher\\.getInstance\\(\"DESede"
+
+  - id: kestrel.crypto.rc4.python
+    languages: [python]
+    message: "RC4 is insecure and should not be used."
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: ARC4.new(...)
+          - pattern: Crypto.Cipher.ARC4.new(...)
+
+  - id: kestrel.crypto.rc4.javascript
+    languages: [javascript, typescript]
+    message: "RC4 is insecure and should not be used."
+    severity: ERROR
+    pattern-regex: "createCipheriv\\(\\s*['\\\"]rc4"
+
+  - id: kestrel.crypto.rc4.java
+    languages: [java]
+    message: "RC4 is insecure and should not be used."
+    severity: ERROR
+    pattern: Cipher.getInstance("RC4")
+
+  - id: kestrel.crypto.aes-ecb.python
+    languages: [python]
+    message: "AES-ECB is insecure. Use AES-GCM or AES-CTR instead."
+    severity: ERROR
+    pattern: AES.new($KEY, AES.MODE_ECB, ...)
+
+  - id: kestrel.crypto.aes-ecb.javascript
+    languages: [javascript, typescript]
+    message: "AES-ECB is insecure. Use AES-GCM or AES-CTR instead."
+    severity: ERROR
+    pattern-regex: "createCipheriv\\(\\s*['\\\"]aes-[0-9]+-ecb"
+
+  - id: kestrel.crypto.aes-ecb.java
+    languages: [java]
+    message: "AES-ECB is insecure. Use AES-GCM or AES-CTR instead."
+    severity: ERROR
+    pattern-regex: "Cipher\\.getInstance\\(\"AES/ECB"
+
+  - id: kestrel.crypto.tls1.0.python
+    languages: [python]
+    message: "TLS 1.0 is deprecated. Use TLS 1.2+."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: ssl.PROTOCOL_TLSv1
+          - pattern: SSLContext(ssl.PROTOCOL_TLSv1)
+
+  - id: kestrel.crypto.tls1.1.python
+    languages: [python]
+    message: "TLS 1.1 is deprecated. Use TLS 1.2+."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: ssl.PROTOCOL_TLSv1_1
+          - pattern: SSLContext(ssl.PROTOCOL_TLSv1_1)
+
+  - id: kestrel.crypto.tls1.0.javascript
+    languages: [javascript, typescript]
+    message: "TLS 1.0 is deprecated. Use TLS 1.2+."
+    severity: WARNING
+    pattern-regex: "secureProtocol\\s*:\\s*['\\\"]TLSv1['\\\"]"
+
+  - id: kestrel.crypto.tls1.1.javascript
+    languages: [javascript, typescript]
+    message: "TLS 1.1 is deprecated. Use TLS 1.2+."
+    severity: WARNING
+    pattern-regex: "secureProtocol\\s*:\\s*['\\\"]TLSv1_1['\\\"]"
+
+  - id: kestrel.crypto.tls1.0.java
+    languages: [java]
+    message: "TLS 1.0 is deprecated. Use TLS 1.2+."
+    severity: WARNING
+    pattern: SSLContext.getInstance("TLSv1")
+
+  - id: kestrel.crypto.tls1.1.java
+    languages: [java]
+    message: "TLS 1.1 is deprecated. Use TLS 1.2+."
+    severity: WARNING
+    pattern: SSLContext.getInstance("TLSv1.1")

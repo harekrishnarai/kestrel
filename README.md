@@ -91,7 +91,13 @@ kestrel scan --no-semgrep
 
 # Run only Semgrep scanning
 kestrel scan --semgrep-only
+
+# Use a specific Semgrep config or pinned registry pack
+kestrel scan --semgrep-config rules/semgrep/crypto.yml
+kestrel scan --semgrep-config p/crypto@<version>
 ```
+
+By default, Kestrel uses its curated Semgrep ruleset in `rules/semgrep/crypto.yml`. If that file isn't available (for example, when running only the installed binary), it falls back to `p/crypto`.
 
 ## Example Output
 
@@ -149,8 +155,8 @@ RECOMMENDATIONS
 
 ### Current Support
 - Go: Full AST-based scanning
-  - Import detection
   - Function call analysis
+  - Key-size extraction (AES/RSA) and cipher mode signals
   - Type usage detection
 
 ### Semgrep Coverage
