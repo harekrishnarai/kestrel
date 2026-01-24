@@ -111,6 +111,15 @@ algorithms:
     min_key_size: 128
     modes: ["CBC", "CFB", "OFB", "CTR", "GCM", "CCM", "XTS"]
 
+  - name: "AES-ECB"
+    type: "cipher"
+    status: "forbidden"
+    severity: "high"
+    description: "AES-ECB mode is not approved due to deterministic output"
+    remediation: "Use AES-GCM, AES-CTR, or AES-CBC with proper IV"
+    references:
+      - "NIST SP 800-38A"
+
   # Digital Signatures
   - name: "RSA"
     type: "signature"

@@ -79,6 +79,15 @@ algorithms:
     references:
       - "PCI DSS 4.0 Requirement 3.6.1"
 
+  - name: "AES-ECB"
+    type: "cipher"
+    status: "forbidden"
+    severity: "critical"
+    description: "AES-ECB mode is not acceptable for protecting cardholder data"
+    remediation: "Use AES-GCM, AES-CTR, or AES-CBC with proper IV"
+    references:
+      - "PCI DSS 4.0 Requirement 3.6.1"
+
   # Public Key Cryptography
   - name: "RSA"
     type: "signature"

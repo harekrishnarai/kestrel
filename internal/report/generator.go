@@ -190,42 +190,25 @@ func (g *Generator) GenerateTable(result *audit.Result) error {
 
 // generateRecommendations generates security recommendations based on findings
 func (g *Generator) generateRecommendations(result *audit.Result) []string {
-	var recommendations []string
+	recommendationSet := make(map[string]struct{})
 
-	// Count algorithm types
-	algorithmCount := make(map[string]int)
 	for _, compResult := range result.ComplianceResults {
 		for _, violation := range compResult.Violations {
-			algorithmCount[violation.Algorithm]++
+			if violation.Remediation != "" {
+				recommendationSet[violation.Remediation] = struct{}{}
+			}
 		}
 	}
 
-	// Generate specific recommendations
-	if algorithmCount["MD5"] > 0 || algorithmCount["SHA1"] > 0 {
-		recommendations = append(recommendations, "Replace MD5 hash function with SHA-256 or SHA-3")
-	}
-
-	if algorithmCount["SHA1"] > 0 {
-		recommendations = append(recommendations, "Migrate from SHA-1 to SHA-256 or higher for digital signatures")
-	}
-
-	if algorithmCount["DES"] > 0 || algorithmCount["3DES"] > 0 {
-		recommendations = append(recommendations, "Replace DES/3DES encryption with AES-128 or higher")
-	}
-
-	if algorithmCount["RC4"] > 0 {
-		recommendations = append(recommendations, "Replace RC4 stream cipher with AES in appropriate mode")
-	}
-
-	if algorithmCount["AES-ECB"] > 0 {
-		recommendations = append(recommendations, "Replace AES-ECB mode with AES-GCM or AES-CBC with proper IV")
-	}
-
-	// Add general recommendations
 	if result.Summary.CriticalViolations > 0 || result.Summary.HighViolations > 0 {
-		recommendations = append(recommendations, "Address critical and high severity violations immediately")
+		recommendationSet["Address critical and high severity violations immediately"] = struct{}{}
 	}
 
+	recommendations := make([]string, 0, len(recommendationSet))
+	for rec := range recommendationSet {
+		recommendations = append(recommendations, rec)
+	}
+	sort.Strings(recommendations)
 	return recommendations
 }
 
