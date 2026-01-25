@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/harekrishnarai/kestrel/internal"
 	"github.com/harekrishnarai/kestrel/internal/scanner"
 	"github.com/spf13/cobra"
 )
@@ -14,7 +15,7 @@ var rootCmd = &cobra.Command{
 	Long: `Kestrel is a CLI tool that audits source code and dependencies 
 for cryptographic algorithm usage and reports compliance violations 
 against frameworks like FIPS 140-3 and PCI DSS.`,
-	Version: "1.0.0",
+	Version: internal.Version,
 }
 
 // Execute runs the root command with context
@@ -38,7 +39,7 @@ var versionCmd = &cobra.Command{
 	Use:   "version",
 	Short: "Print the version number of Kestrel",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("Kestrel v1.0.0")
+		fmt.Printf("Kestrel v%s\n", internal.Version)
 	},
 }
 
