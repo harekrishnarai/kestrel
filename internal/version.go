@@ -1,4 +1,6 @@
 package internal
 
-// Version holds the current version of Kestrel
-const Version = "0.0.1"
+const (
+	// Version is the current version of Kestrel
+	Version = "0.0.1"
+)
