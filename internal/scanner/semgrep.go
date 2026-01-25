@@ -147,6 +147,7 @@ func (s *SemgrepScanner) Scan(ctx context.Context, target string) (*ScanResult, 
 			ErrorsCount:   0,
 		},
 	}
+	result.Stats.FilesScanned = s.countSupportedFiles(cleanTarget)
 
 	// Check if Semgrep is available
 	if !s.isSemgrepAvailable() {
@@ -179,6 +180,40 @@ func (s *SemgrepScanner) Scan(ctx context.Context, target string) (*ScanResult, 
 func (s *SemgrepScanner) isSemgrepAvailable() bool {
 	_, err := exec.LookPath("semgrep")
 	return err == nil
+}
+
+func (s *SemgrepScanner) countSupportedFiles(target string) int {
+	info, err := os.Stat(target)
+	if err != nil {
+		return 0
+	}
+
+	if !info.IsDir() {
+		if s.SupportsPath(target) {
+			return 1
+		}
+		return 0
+	}
+
+	count := 0
+	_ = filepath.WalkDir(target, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return nil
+		}
+		if d.IsDir() {
+			name := d.Name()
+			if name == ".git" || name == "node_modules" || name == "vendor" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if s.SupportsPath(path) {
+			count++
+		}
+		return nil
+	})
+
+	return count
 }
 
 // executeSemgrep runs Semgrep with crypto-specific rules
